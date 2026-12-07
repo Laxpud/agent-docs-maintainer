@@ -1,6 +1,6 @@
 ---
 name: project-docs-progress
-description: Track existing project tasks or apply storage conventions to project plan/spec file requests.
+description: Continue existing TODO tasks with minimal progress updates, or save and link requested project plan/spec files (e.g. plan.md) using project storage conventions.
 disable-model-invocation: false
 ---
 

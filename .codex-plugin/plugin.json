@@ -1,6 +1,6 @@
 {
   "name": "agent-docs-maintainer",
-  "version": "2.0.0",
+  "version": "0.1.0",
   "description": "Minimal project progress and plan/spec storage, with shared document rules for explicit README, planning, architecture, guidance, and organization workflows.",
   "author": {
     "name": "Laxpud",
@@ -29,7 +29,7 @@
   "interface": {
     "displayName": "Agent Docs Maintainer",
     "shortDescription": "Minimal progress, plan storage, and documentation",
-    "longDescription": "Track project progress and handle plan/spec file requests. Explicit skills cover documentation setup, refactoring, README and usage, planning, architecture and ADRs, and project guidance using shared references.",
+    "longDescription": "Track project progress and handle plan/spec file requests. An explicit documentation skill covers setup, refactoring, README and usage, planning, architecture and ADRs, and project guidance using shared references.",
     "developerName": "Laxpud",
     "category": "Productivity",
     "capabilities": [
@@ -37,12 +37,12 @@
     ],
     "websiteURL": "https://github.com/Laxpud/agent-docs-maintainer",
     "defaultPrompt": [
-      "Use $agent-docs-maintainer:project-docs-bootstrap to initialize a minimal documentation baseline for this repository.",
-      "Use $agent-docs-maintainer:project-docs-refactor to audit or reorganize this repository's documentation structure and ownership.",
-      "Use $agent-docs-maintainer:project-docs-readme to create or maintain the README, official translations, and task-based usage guide.",
-      "Use $agent-docs-maintainer:project-docs-planning to organize TODO, roadmap, milestones, backlog, and plan/spec storage and archiving without rewriting plan/spec content.",
-      "Use $agent-docs-maintainer:project-docs-architecture to maintain current or target architecture, Mermaid diagrams, and ADRs.",
-      "Use $agent-docs-maintainer:project-docs-guidance to create or refine AGENTS.md, scoped rules, and the CLAUDE.md symlink.",
+      "Use $agent-docs-maintainer:project-docs to initialize a minimal documentation baseline for this repository.",
+      "Use $agent-docs-maintainer:project-docs to audit or reorganize this repository's documentation structure and ownership.",
+      "Use $agent-docs-maintainer:project-docs to create or maintain the README, official translations, and task-based usage guide.",
+      "Use $agent-docs-maintainer:project-docs to organize TODO, roadmap, milestones, backlog, and plan/spec storage and archiving without rewriting plan/spec content.",
+      "Use $agent-docs-maintainer:project-docs to maintain current or target architecture, Mermaid diagrams, and ADRs.",
+      "Use $agent-docs-maintainer:project-docs to create or refine AGENTS.md, scoped rules, and the CLAUDE.md symlink.",
       "Use $agent-docs-maintainer:project-docs-progress to continue the current task with minimal progress, or create, save, and link a project plan/spec file using project storage conventions."
     ],
     "brandColor": "#2563EB"

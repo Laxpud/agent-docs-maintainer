@@ -8,12 +8,7 @@ This repository maintains the standalone plugin `agent-docs-maintainer` for Code
 
 ## Skills
 
-- [project-docs-bootstrap](skills/project-docs-bootstrap/SKILL.md)
-- [project-docs-refactor](skills/project-docs-refactor/SKILL.md)
-- [project-docs-readme](skills/project-docs-readme/SKILL.md)
-- [project-docs-planning](skills/project-docs-planning/SKILL.md)
-- [project-docs-architecture](skills/project-docs-architecture/SKILL.md)
-- [project-docs-guidance](skills/project-docs-guidance/SKILL.md)
+- [project-docs](skills/project-docs/SKILL.md)
 - [project-docs-progress](skills/project-docs-progress/SKILL.md)
 
 Edit sources/project-docs/ and run python3 scripts/build_project_docs.py --write. Root skills/ is generated; each installed skill includes its own referenced resources.

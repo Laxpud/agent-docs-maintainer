@@ -44,4 +44,4 @@ https://badgewind.agmmnn.workers.dev/TEXT?font=inter&textShadow=false&badgeStyle
 
 `TEXT` 为单段文字，空格写 `_`，连字符写 `--`；`ICON_ID` 使用 Iconify 的 `集合:名称`；`ICON_COLOR` 为不带 `#` 的色值。图标自带固定配色时，颜色参数可能不影响这些颜色。URL 中的逗号编码为 `%2C`，避免 GitHub 将 `srcset` 拆成多个图片地址；HTML 属性中的 `&` 写为 `&amp;`，主题切换方式见 [README 模板](readme-template.md)。
 
-在线服务的实际字体与显示能力可能与设计基线有差异；`font-medium` 不保证服务加载真实 Inter 500。核实改动的字段、链接与双语一致性，无法确认的在线效果如实说明。动态状态徽章保留真实数据来源。
+在线服务的实际字体与显示能力可能与设计基线有差异；`font-medium` 不保证服务加载真实 Inter 500。若 Badgewind 服务不可用或受项目限制，可按需改用 Shields.io 或省略徽章，不自行渲染本地静态图。核实改动的字段、链接与双语一致性，无法确认的在线效果如实说明。动态状态徽章保留真实数据来源。

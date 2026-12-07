@@ -17,7 +17,7 @@
     {
       "id": "agent-docs-maintainer",
       "directory": ".",
-      "version": "2.0.0",
+      "version": "0.1.0",
       "description": "Minimal project progress and plan/spec storage, with shared document rules for explicit README, planning, architecture, guidance, and organization workflows.",
       "category": "Productivity",
       "keywords": [
@@ -38,28 +38,8 @@
       ],
       "skills": [
         {
-          "id": "project-docs-bootstrap",
-          "path": "skills/project-docs-bootstrap"
-        },
-        {
-          "id": "project-docs-refactor",
-          "path": "skills/project-docs-refactor"
-        },
-        {
-          "id": "project-docs-readme",
-          "path": "skills/project-docs-readme"
-        },
-        {
-          "id": "project-docs-planning",
-          "path": "skills/project-docs-planning"
-        },
-        {
-          "id": "project-docs-architecture",
-          "path": "skills/project-docs-architecture"
-        },
-        {
-          "id": "project-docs-guidance",
-          "path": "skills/project-docs-guidance"
+          "id": "project-docs",
+          "path": "skills/project-docs"
         },
         {
           "id": "project-docs-progress",
@@ -71,23 +51,23 @@
           "packageName": "@laxpud/agent-docs-maintainer",
           "engine": ">=0.2.1-rc.2 <0.3.0",
           "title": "Agent Docs Maintainer",
-          "description": "Seven self-contained documentation skills; only project progress permits implicit invocation.",
+          "description": "Two self-contained documentation skills; only project progress permits implicit invocation.",
           "titleZh": "代理文档维护",
-          "descriptionZh": "提供七个自包含文档技能，仅项目进度技能允许自动调用。"
+          "descriptionZh": "提供两个自包含文档技能，仅项目进度技能允许自动调用。"
         },
         "codex": {
           "installation": "AVAILABLE",
           "authentication": "ON_INSTALL",
           "displayName": "Agent Docs Maintainer",
           "shortDescription": "Minimal progress, plan storage, and documentation",
-          "longDescription": "Track project progress and handle plan/spec file requests. Explicit skills cover documentation setup, refactoring, README and usage, planning, architecture and ADRs, and project guidance using shared references.",
+          "longDescription": "Track project progress and handle plan/spec file requests. An explicit documentation skill covers setup, refactoring, README and usage, planning, architecture and ADRs, and project guidance using shared references.",
           "defaultPrompt": [
-            "Use $agent-docs-maintainer:project-docs-bootstrap to initialize a minimal documentation baseline for this repository.",
-            "Use $agent-docs-maintainer:project-docs-refactor to audit or reorganize this repository's documentation structure and ownership.",
-            "Use $agent-docs-maintainer:project-docs-readme to create or maintain the README, official translations, and task-based usage guide.",
-            "Use $agent-docs-maintainer:project-docs-planning to organize TODO, roadmap, milestones, backlog, and plan/spec storage and archiving without rewriting plan/spec content.",
-            "Use $agent-docs-maintainer:project-docs-architecture to maintain current or target architecture, Mermaid diagrams, and ADRs.",
-            "Use $agent-docs-maintainer:project-docs-guidance to create or refine AGENTS.md, scoped rules, and the CLAUDE.md symlink.",
+            "Use $agent-docs-maintainer:project-docs to initialize a minimal documentation baseline for this repository.",
+            "Use $agent-docs-maintainer:project-docs to audit or reorganize this repository's documentation structure and ownership.",
+            "Use $agent-docs-maintainer:project-docs to create or maintain the README, official translations, and task-based usage guide.",
+            "Use $agent-docs-maintainer:project-docs to organize TODO, roadmap, milestones, backlog, and plan/spec storage and archiving without rewriting plan/spec content.",
+            "Use $agent-docs-maintainer:project-docs to maintain current or target architecture, Mermaid diagrams, and ADRs.",
+            "Use $agent-docs-maintainer:project-docs to create or refine AGENTS.md, scoped rules, and the CLAUDE.md symlink.",
             "Use $agent-docs-maintainer:project-docs-progress to continue the current task with minimal progress, or create, save, and link a project plan/spec file using project storage conventions."
           ]
         },

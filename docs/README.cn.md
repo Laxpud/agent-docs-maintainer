@@ -6,12 +6,7 @@
 
 ## 技能
 
-- [project-docs-bootstrap](../skills/project-docs-bootstrap/SKILL.md)
-- [project-docs-refactor](../skills/project-docs-refactor/SKILL.md)
-- [project-docs-readme](../skills/project-docs-readme/SKILL.md)
-- [project-docs-planning](../skills/project-docs-planning/SKILL.md)
-- [project-docs-architecture](../skills/project-docs-architecture/SKILL.md)
-- [project-docs-guidance](../skills/project-docs-guidance/SKILL.md)
+- [project-docs](../skills/project-docs/SKILL.md)
 - [project-docs-progress](../skills/project-docs-progress/SKILL.md)
 
 维护源位于 sources/project-docs/；修改后运行 python3 scripts/build_project_docs.py --write。根目录 skills/ 为生成物，每个安装技能包含自身引用的资料。

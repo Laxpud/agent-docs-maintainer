@@ -1,0 +1,6 @@
+interface:
+  display_name: "Project Docs"
+  short_description: "Initialize, organize, review, or maintain project documentation"
+  default_prompt: "Use $agent-docs-maintainer:project-docs for the requested documentation task."
+policy:
+  allow_implicit_invocation: false

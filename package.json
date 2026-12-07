@@ -1,7 +1,7 @@
 {
   "name": "@laxpud/agent-docs-maintainer",
-  "version": "2.0.0",
-  "description": "Seven self-contained documentation skills; only project progress permits implicit invocation.",
+  "version": "0.1.0",
+  "description": "Two self-contained documentation skills; only project progress permits implicit invocation.",
   "type": "module",
   "license": "MIT",
   "author": {
