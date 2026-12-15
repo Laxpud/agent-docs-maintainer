@@ -25,8 +25,8 @@
 
 见[路线图][next]。
 
-[plan]: docs/plans/plan-2026-09-26-10-30.md
-[spec]: docs/specs/spec-2026-09-26-10-35.md
+[plan]: docs/plans/plan-2026-09-26-10-30-batch-export.md
+[spec]: docs/specs/spec-2026-09-26-10-35-batch-export.md
 [next]: docs/roadmap.md#发布准备
 ```
 

@@ -10,7 +10,7 @@
 | `docs/archive/` | 已结束的 milestone、plan、spec 原文 |
 | `docs/evidence/` | 用户要求或后续判断、测量、复现确实依赖的材料 |
 
-采用[具体模板](planning-templates.md)；无内容的可选字段省略，已有清楚路径可保留。不默认增加独立 backlog、current-plan、STATUS 或 HANDOFF 文件。
+采用[具体模板](planning-templates.md)，无内容的可选字段省略；不默认增加独立 backlog、current-plan、STATUS 或 HANDOFF 文件。
 
 ## 当前与未来
 
@@ -24,6 +24,6 @@
 
 ## 更新节点
 
-每个里程碑保留“核对并同步本里程碑影响的项目文档”条目。复杂阶段可预设中途节点；发布时检查覆盖情况。只更新受影响事实，没有变化无需改正文。不能每完成一个代码任务就重写 architecture；失效且会阻碍当前使用的说明及时修复。
+每个里程碑保留“核对并同步本里程碑影响的项目文档”条目。复杂阶段可预设中途节点；发布时检查覆盖情况。执行该条目时，若技术文档或使用说明记录了上次核对的 Git 标签或短提交基线，优先运行 `git diff <baseline>..HEAD --stat` 锁定本周期变更面，无基线或非 Git 仓库时按里程碑任务与相关模块核对。只更新受影响事实，没有变化无需改正文。不能每完成一个代码任务就重写 architecture；失效且会阻碍当前使用的说明及时修复。
 
 暂停、取消、共享方案和原文归档按[生命周期](planning-lifecycle-rules.md)处理。

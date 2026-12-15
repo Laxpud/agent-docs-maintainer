@@ -67,7 +67,7 @@
             "Use $agent-docs-maintainer:project-docs to create or maintain the README, official translations, and task-based usage guide.",
             "Use $agent-docs-maintainer:project-docs to organize TODO, roadmap, milestones, backlog, and plan/spec storage and archiving without rewriting plan/spec content.",
             "Use $agent-docs-maintainer:project-docs to maintain current or target architecture, Mermaid diagrams, and ADRs.",
-            "Use $agent-docs-maintainer:project-docs to create or refine AGENTS.md, scoped rules, and the CLAUDE.md symlink.",
+            "Use $agent-docs-maintainer:project-docs to create or refine AGENTS.md, scoped rules, and CLAUDE.md (@AGENTS.md import).",
             "Use $agent-docs-maintainer:project-docs-progress to continue the current task with minimal progress, or create, save, and link a project plan/spec file using project storage conventions."
           ]
         },

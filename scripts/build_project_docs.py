@@ -74,22 +74,28 @@ def build_files(root: Path) -> dict[Path, bytes]:
         entry = owner / 'SKILL.md.in'
         if not entry.is_file():
             raise BundleError(f'Missing source entry: {entry}')
-        pending = sorted(p for p in owner.rglob('*') if p.is_file())
+        pending = sorted(
+            p for p in owner.rglob('*')
+            if p.is_file() and '__pycache__' not in p.parts and p.suffix != '.pyc'
+        )
         seen: set[Path] = set()
         bundle = output / name
 
         def destination(path: Path) -> Path:
-            # 1. 技能仅维护入口和调用配置；共享资料按原相对路径进入自身 references。
+            # 1. 技能维护入口、调用配置和私有脚本；共享资料与脚本按原相对路径进入自身目录。
             if path.is_relative_to(owner):
                 relative = path.relative_to(owner)
                 if relative == Path('SKILL.md.in'):
                     return bundle / 'SKILL.md'
-                if relative.parts[0] == 'agents':
+                if relative.parts[0] in {'agents', 'scripts'}:
                     return bundle / relative
             references = source / 'references'
             if path.is_relative_to(references):
                 return bundle / 'references' / path.relative_to(references)
-            raise BundleError(f'Unsupported source dependency; use shared references: {path}')
+            scripts_dir = source / 'scripts'
+            if path.is_relative_to(scripts_dir):
+                return bundle / 'scripts' / path.relative_to(scripts_dir)
+            raise BundleError(f'Unsupported source dependency; use shared references or scripts: {path}')
 
         while pending:
             path = pending.pop()

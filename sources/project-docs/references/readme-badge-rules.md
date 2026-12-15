@@ -1,6 +1,6 @@
-# README 徽章规范（Orbit）
+# README 徽章规范（Orbit 展示型预设）
 
-创建或调整 README 顶部徽章时读取。保持统一视觉风格，徽章内容和素材按项目需要选择。开头结构见 [README 模板](readme-template.md)。
+创建或调整展示型 README 顶部徽章且采用 Orbit 预设时读取。本规范为可选视觉预设，并非强制要求；项目也可按需选用 Shields.io、自有品牌规范或省略徽章。开头结构见 [README 模板](readme-template.md)。
 
 ## 视觉基线
 
@@ -32,7 +32,7 @@ Iconify 的 [SVG API](https://iconify.design/docs/api/svg.html)通过 `color` �
 
 ## 统一 URL 模板
 
-直接复用 [Badgewind](https://github.com/agmmnn/badgewind) 在线 URL，替换文字、图标、颜色及目标链接。日常应用不逐枚渲染、微调或导出本地图片。
+直接复用 [Badgewind](https://github.com/agmmnn/badgewind) 在线 URL 作为 Orbit 预设的渲染方式之一，替换文字、图标、颜色及目标链接。日常应用不逐枚渲染、微调或导出本地图片。
 
 以下依次为浅色、深色模板：
 
@@ -44,4 +44,4 @@ https://badgewind.agmmnn.workers.dev/TEXT?font=inter&textShadow=false&badgeStyle
 
 `TEXT` 为单段文字，空格写 `_`，连字符写 `--`；`ICON_ID` 使用 Iconify 的 `集合:名称`；`ICON_COLOR` 为不带 `#` 的色值。图标自带固定配色时，颜色参数可能不影响这些颜色。URL 中的逗号编码为 `%2C`，避免 GitHub 将 `srcset` 拆成多个图片地址；HTML 属性中的 `&` 写为 `&amp;`，主题切换方式见 [README 模板](readme-template.md)。
 
-在线服务的实际字体与显示能力可能与设计基线有差异；`font-medium` 不保证服务加载真实 Inter 500。若 Badgewind 服务不可用或受项目限制，可按需改用 Shields.io 或省略徽章，不自行渲染本地静态图。核实改动的字段、链接与双语一致性，无法确认的在线效果如实说明。动态状态徽章保留真实数据来源。
+在线服务的实际字体与显示能力可能与设计基线有差异；`font-medium` 不保证服务加载真实 Inter 500。若 Badgewind 服务不可用、受内网/CSP 限制或项目偏好更高稳定性的标准样式，可直接改用 Shields.io 或省略徽章，不自行渲染本地静态图。核实改动的字段、链接与双语一致性，无法确认的在线效果如实说明。动态状态徽章保留真实数据来源。

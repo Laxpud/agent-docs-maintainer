@@ -23,7 +23,7 @@
 | 新用户不知道怎么用 | 使用 $agent-docs-maintainer:project-docs 改进 README 和正式翻译；常用操作需要展开时补使用说明。 |
 | 建立任务与未来方向 | 使用 $agent-docs-maintainer:project-docs 组织 TODO 和 roadmap，保留讨论过的初步方案与链接。 |
 | 理解系统和源码关系 | 使用 $agent-docs-maintainer:project-docs 更新本里程碑影响的技术说明，用 C4 和源码映射展示关系。 |
-| AI 规则太长或重复 | 使用 $agent-docs-maintainer:project-docs 精简 AGENTS 的阅读路由，保留真实约束，把 CLAUDE 改为相对软链。 |
+| AI 规则太长或重复 | 使用 $agent-docs-maintainer:project-docs 精简 AGENTS 的阅读路由，保留真实约束，把 CLAUDE 改为 `@AGENTS.md` 引入。 |
 
 预期结果是所选范围的文档修改。处理 README、使用说明、guidance、规划、技术说明、目录 README 或 ADR 前会读取对应规范；创建或实质重写时读取相关模板。局部修订只处理受影响内容，修链接不触发全文改版；全库整理保留历史原文和有效独有信息。
 
@@ -39,8 +39,8 @@ Agent 按用户需求生成 plan/spec 正文，插件只管理保存、链接和
 
 | 用户要求 | 保存方式 |
 | --- | --- |
-| “编写一个 plan.md”，没有进一步限定 | `docs/plans/plan-YYYY-MM-DD-HH-mm.md` |
-| 生成 spec 文件，没有进一步限定 | `docs/specs/spec-YYYY-MM-DD-HH-mm.md` |
+| “编写一个 plan.md”，没有进一步限定 | `docs/plans/plan-YYYY-MM-DD-HH-mm-<topic>.md`（无明确主题时省略 `-<topic>`） |
+| 生成 spec 文件，没有进一步限定 | `docs/specs/spec-YYYY-MM-DD-HH-mm-<topic>.md`（无明确主题时省略 `-<topic>`） |
 | 项目已有明确的路径与命名约定 | 沿用项目约定 |
 | “文件就叫 plan.md” | 保留文件名；未指定目录时使用项目约定或默认目录 |
 | 明确路径，或修改已有文件 | 使用指定位置；已有文件不自动改名或搬迁 |
@@ -55,7 +55,7 @@ Agent 按用户需求生成 plan/spec 正文，插件只管理保存、链接和
 使用 $agent-docs-maintainer:project-docs 把刚才讨论的候选方案关联到 roadmap 的 Backlog。需要长期引用的 plan/spec 保存到项目中，不改写正文；本次不开始实施。
 ```
 
-相关实施工作结束后，plan/spec 原文移入统一 `docs/archive/` 并修正链接；共享材料等全部相关工作结束再归档。不是每个任务都需要 plan/spec。
+实施中途若前提实质变化且获确认，可原地更新活跃 plan 受影响部分；相关实施工作结束后，plan/spec 原文移入统一 `docs/archive/` 冻结保留并修正链接；共享材料等全部相关工作结束再归档。不是每个任务都需要 plan/spec。
 
 ## 控制记录量和更新时机
 

@@ -11,12 +11,12 @@
   },
   {
     "name": "project-docs-progress",
-    "description": "Continue existing TODO tasks with minimal progress updates, or save and link requested project plan/spec files (e.g. plan.md) using project storage conventions.",
+    "description": "Check next steps or continue existing TODO tasks with minimal progress updates, or save and link requested project plan/spec files (e.g. plan.md) using project storage conventions.",
     "invocation": {
       "modelInvocable": true,
       "userInvocable": true
     },
     "file": "skills/project-docs-progress/SKILL.md",
-    "frontmatter": "---\nname: project-docs-progress\ndescription: Continue existing TODO tasks with minimal progress updates, or save and link requested project plan/spec files (e.g. plan.md) using project storage conventions.\ndisable-model-invocation: false\n---\n"
+    "frontmatter": "---\nname: project-docs-progress\ndescription: Check next steps or continue existing TODO tasks with minimal progress updates, or save and link requested project plan/spec files (e.g. plan.md) using project storage conventions.\ndisable-model-invocation: false\n---\n"
   }
 ]
