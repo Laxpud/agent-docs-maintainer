@@ -3,7 +3,7 @@
   "marketplace": {
     "id": "laxpud-agent-docs-maintainer",
     "displayName": "Agent Docs Maintainer",
-    "description": "Minimal project progress and plan/spec storage, with shared document rules for explicit README, planning, architecture, guidance, and organization workflows.",
+    "description": "Minimal project progress and plan/spec storage, with shared document rules and a zero-dependency audit script for explicit README, usage/reference, changelog, planning, architecture, guidance, and organization workflows.",
     "owner": "Laxpud"
   },
   "publisher": {
@@ -18,7 +18,7 @@
       "id": "agent-docs-maintainer",
       "directory": ".",
       "version": "0.1.0",
-      "description": "Minimal project progress and plan/spec storage, with shared document rules for explicit README, planning, architecture, guidance, and organization workflows.",
+      "description": "Minimal project progress and plan/spec storage, with shared document rules and a zero-dependency audit script for explicit README, usage/reference, changelog, planning, architecture, guidance, and organization workflows.",
       "category": "Productivity",
       "keywords": [
         "documentation",
@@ -60,7 +60,7 @@
           "authentication": "ON_INSTALL",
           "displayName": "Agent Docs Maintainer",
           "shortDescription": "Minimal progress, plan storage, and documentation",
-          "longDescription": "Track project progress and handle plan/spec file requests. An explicit documentation skill covers setup, refactoring, README and usage, planning, architecture and ADRs, and project guidance using shared references.",
+          "longDescription": "Track project progress and handle plan/spec file requests. An explicit documentation skill covers setup, refactoring, README, usage/reference guides, changelogs, planning, architecture and ADRs, Monorepo layouts, and project guidance using shared references and a zero-dependency audit script.",
           "defaultPrompt": [
             "Use $agent-docs-maintainer:project-docs to initialize a minimal documentation baseline for this repository.",
             "Use $agent-docs-maintainer:project-docs to audit or reorganize this repository's documentation structure and ownership.",

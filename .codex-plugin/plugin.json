@@ -1,7 +1,7 @@
 {
   "name": "agent-docs-maintainer",
   "version": "0.1.0",
-  "description": "Minimal project progress and plan/spec storage, with shared document rules for explicit README, planning, architecture, guidance, and organization workflows.",
+  "description": "Minimal project progress and plan/spec storage, with shared document rules and a zero-dependency audit script for explicit README, usage/reference, changelog, planning, architecture, guidance, and organization workflows.",
   "author": {
     "name": "Laxpud",
     "url": "https://github.com/Laxpud"
@@ -29,7 +29,7 @@
   "interface": {
     "displayName": "Agent Docs Maintainer",
     "shortDescription": "Minimal progress, plan storage, and documentation",
-    "longDescription": "Track project progress and handle plan/spec file requests. An explicit documentation skill covers setup, refactoring, README and usage, planning, architecture and ADRs, and project guidance using shared references.",
+    "longDescription": "Track project progress and handle plan/spec file requests. An explicit documentation skill covers setup, refactoring, README, usage/reference guides, changelogs, planning, architecture and ADRs, Monorepo layouts, and project guidance using shared references and a zero-dependency audit script.",
     "developerName": "Laxpud",
     "category": "Productivity",
     "capabilities": [

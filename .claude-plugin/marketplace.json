@@ -1,13 +1,13 @@
 {
   "name": "laxpud-agent-docs-maintainer",
-  "description": "Minimal project progress and plan/spec storage, with shared document rules for explicit README, planning, architecture, guidance, and organization workflows.",
+  "description": "Minimal project progress and plan/spec storage, with shared document rules and a zero-dependency audit script for explicit README, usage/reference, changelog, planning, architecture, guidance, and organization workflows.",
   "owner": {
     "name": "Laxpud"
   },
   "plugins": [
     {
       "name": "agent-docs-maintainer",
-      "description": "Minimal project progress and plan/spec storage, with shared document rules for explicit README, planning, architecture, guidance, and organization workflows.",
+      "description": "Minimal project progress and plan/spec storage, with shared document rules and a zero-dependency audit script for explicit README, usage/reference, changelog, planning, architecture, guidance, and organization workflows.",
       "version": "0.1.0",
       "author": {
         "name": "Laxpud"

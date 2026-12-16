@@ -12,9 +12,11 @@
 | --- | --- |
 | 用户首次使用 | README 与正式翻译 |
 | 日常任务、选项、使用问题 | 按需建立的 `docs/usage.md` |
-| 当前任务 | TODO |
+| 精确接口、CLI 或配置参考 | 按需建立的 `docs/reference/`（单主题可单页 `docs/reference.md`） |
+| 面向用户的版本变更与升级迁移 | 按需建立的 `CHANGELOG.md`（复杂迁移另建 `docs/migration/`） |
+| 当前任务 | TODO（使用外部任务系统时不重复建立） |
 | 未来里程碑、未承诺候选 | roadmap 的后续里程碑与 Backlog |
-| 代码结构、运行机理、开发依赖 | `docs/tech/`，小项目可单页 |
+| 代码结构、运行机理、本地开发与验证 | `docs/tech/`，小项目可单页 |
 | 重要决定 | `docs/adr/` |
 | 必要测量和复现材料 | 已有持久来源或 `docs/evidence/` |
 | 完成的原清单及 plan/spec | `docs/archive/` |

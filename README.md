@@ -2,7 +2,7 @@
 
 [简体中文](docs/README.cn.md)
 
-Minimal project progress and plan/spec storage, with shared document rules for explicit README, planning, architecture, guidance, and organization workflows.
+Minimal project progress and plan/spec storage, with shared document rules and a zero-dependency audit script for explicit README, usage/reference, changelog, planning, architecture, guidance, and organization workflows.
 
 This repository maintains the standalone plugin `agent-docs-maintainer` for Codex, Claude Code, and DSH.
 
@@ -11,7 +11,7 @@ This repository maintains the standalone plugin `agent-docs-maintainer` for Code
 - [project-docs](skills/project-docs/SKILL.md)
 - [project-docs-progress](skills/project-docs-progress/SKILL.md)
 
-Edit sources/project-docs/ and run python3 scripts/build_project_docs.py --write. Root skills/ is generated; each installed skill includes its own referenced resources.
+Edit sources/project-docs/ and run python3 scripts/build_project_docs.py --write. Root skills/ is generated; each installed skill includes its own referenced guides and scripts.
 
 ## Installation
 

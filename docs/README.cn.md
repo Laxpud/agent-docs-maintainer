@@ -9,7 +9,7 @@
 - [project-docs](../skills/project-docs/SKILL.md)
 - [project-docs-progress](../skills/project-docs-progress/SKILL.md)
 
-维护源位于 sources/project-docs/；修改后运行 python3 scripts/build_project_docs.py --write。根目录 skills/ 为生成物，每个安装技能包含自身引用的资料。
+维护源位于 sources/project-docs/；修改后运行 python3 scripts/build_project_docs.py --write。根目录 skills/ 为生成物，每个安装技能包含自身引用的规范与脚本。
 
 ## 安装
 
