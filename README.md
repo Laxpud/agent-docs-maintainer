@@ -4,7 +4,7 @@
 
 Minimal project progress and plan/spec storage, with shared document rules and a zero-dependency audit script for explicit README, usage/reference, changelog, planning, architecture, guidance, and organization workflows.
 
-This repository maintains the standalone plugin `agent-docs-maintainer` for Codex, Claude Code, and DSH.
+This repository maintains the standalone plugin `agent-docs-maintainer` for Codex, Claude Code, Antigravity, and DSH.
 
 ## Skills
 
@@ -42,11 +42,17 @@ DSH, in a terminal; replace `<profile>` with your profile name:
 dsh plugin --profile <profile> add github:Laxpud/agent-docs-maintainer
 ~~~
 
+Antigravity, in a terminal:
+
+~~~bash
+agy plugin install https://github.com/Laxpud/agent-docs-maintainer
+~~~
+
 ## Maintenance
 
-See the [documentation index](docs/index.md) for usage, design, and review material.
+See the [documentation index](docs/index.md) for usage, design, and review material. Release workflow: [docs/releasing.md](docs/releasing.md); public changes: [CHANGELOG.md](CHANGELOG.md).
 
-plugin-catalog.json is the metadata source. Generated Codex/Claude manifests, local authoring marketplaces, and DSH manifest, patch, locales, and skill index point to this repository root. Run these commands from the repository root:
+plugin-catalog.json is the metadata source. Generated Codex/Claude/Antigravity manifests, local authoring marketplaces, and DSH manifest, patch, locales, and skill index point to this repository root. Run these commands from the repository root:
 
 ~~~bash
 python3 scripts/build_project_docs.py
@@ -56,6 +62,7 @@ python3 scripts/check_codex_install.py --all
 python3 scripts/check_markdown_links.py
 node --check dsh/index.js
 npm pack --dry-run --ignore-scripts
+agy plugin validate .
 ~~~
 
 ## License

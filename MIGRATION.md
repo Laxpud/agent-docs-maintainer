@@ -7,4 +7,5 @@
 - [x] 已增加 DSH bundle、保留调用策略的按需技能 provider、中英文展示资源及自包含分发入口；安装入口见 [README](README.md)。
 - [x] 本轮通过元数据同步、原有安装文件检查、Markdown 链接、JavaScript 语法与模块导入、SVG XML、npm 打包清单和 diff 空白检查；这些检查不证明 DSH 实际挂载。
 - [x] 已将六个显式专项技能收敛为单一 `project-docs` 入口（保留隐式 `project-docs-progress`），同步精修共享规范、更新文档并新增 [ADR 0002](docs/adr/0002-consolidate-explicit-doc-skills.md)，版本号调整为 `0.1.0`。
-- [ ] DSH 实际安装、挂载、显式／自动调用、卸载与图标渲染待授权验证；本轮仅修改仓库，不切换当前 profile。
+- [x] 已新增 Antigravity 原生插件 manifest（`.antigravity-plugin/plugin.json`，由 `plugin-catalog.json` 统一生成，已通过 `agy plugin validate .` 校验；根目录仓库维护用 `AGENTS.md` 触发一条预期 warning），并建立[更新与发版流程](docs/releasing.md)与 [CHANGELOG](CHANGELOG.md)。
+- [ ] DSH 与 Antigravity 实际安装、挂载、显式／自动调用、卸载与图标渲染待授权验证；验证后择机打首个 `v0.1.0` tag 与 GitHub Release，本轮仅修改仓库，不切换当前 profile。

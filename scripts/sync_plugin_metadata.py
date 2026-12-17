@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""从统一 catalog 生成或校验 Codex/Claude 元数据和 DSH bundle。"""
+"""从统一 catalog 生成或校验 Codex/Claude/Antigravity 元数据和 DSH bundle。"""
 
 from __future__ import annotations
 
@@ -76,6 +76,24 @@ def claude_manifest(catalog: PluginCatalog, plugin: PluginSpec) -> dict[str, Any
     }
 
 
+def antigravity_manifest(catalog: PluginCatalog, plugin: PluginSpec) -> dict[str, Any]:
+    """生成 Antigravity 原生 manifest；仅保留 loader 识别的顶层字段。"""
+
+    publisher = catalog.publisher
+    adapter = plugin.antigravity
+    return {
+        "name": plugin.id,
+        "displayName": adapter["displayName"],
+        "description": plugin.description,
+        "version": plugin.version,
+        "author": {"name": publisher["name"], "url": publisher["url"]},
+        "homepage": publisher["homepage"],
+        "repository": {"type": "git", "url": publisher["repository"]},
+        "logo": adapter["logo"],
+        "suggestedPrompts": list(adapter["suggestedPrompts"]),
+    }
+
+
 def codex_marketplace(catalog: PluginCatalog) -> dict[str, Any]:
     return {
         "name": catalog.marketplace_id,
@@ -134,6 +152,9 @@ def generated_files(
         )
         files[plugin_root / ".claude-plugin/plugin.json"] = _json(
             claude_manifest(catalog, plugin)
+        )
+        files[plugin_root / ".antigravity-plugin/plugin.json"] = _json(
+            antigravity_manifest(catalog, plugin)
         )
         files.update({
             plugin_root / path: content

@@ -77,6 +77,7 @@ class PluginSpec:
     codex: dict[str, Any]
     claude: dict[str, Any]
     dsh: dict[str, Any]
+    antigravity: dict[str, Any]
 
     @property
     def source(self) -> str:
@@ -221,6 +222,9 @@ def load_catalog(root: Path, path: Path = CATALOG_PATH) -> PluginCatalog:
         codex = _mapping(platforms.get("codex"), f"{field}.platforms.codex")
         claude = _mapping(platforms.get("claude"), f"{field}.platforms.claude")
         dsh = _mapping(platforms.get("dsh"), f"{field}.platforms.dsh")
+        antigravity = _mapping(
+            platforms.get("antigravity"), f"{field}.platforms.antigravity"
+        )
         for dsh_field in (
             "packageName", "engine", "title", "description", "titleZh", "descriptionZh",
         ):
@@ -235,6 +239,30 @@ def load_catalog(root: Path, path: Path = CATALOG_PATH) -> PluginCatalog:
         _string_list(codex.get("defaultPrompt"), f"{field}.platforms.codex.defaultPrompt")
         _string(claude.get("category"), f"{field}.platforms.claude.category")
         _string_list(claude.get("tags"), f"{field}.platforms.claude.tags")
+        _string(
+            antigravity.get("displayName"),
+            f"{field}.platforms.antigravity.displayName",
+        )
+        logo = _safe_relative(
+            _string(antigravity.get("logo"), f"{field}.platforms.antigravity.logo"),
+            f"{field}.platforms.antigravity.logo",
+        )
+        if logo.suffix.lower() not in {".png", ".svg", ".jpg", ".jpeg", ".webp"}:
+            raise CatalogError(
+                f"{field}.platforms.antigravity.logo: unsupported image extension: {logo.as_posix()!r}"
+            )
+        if not (plugin_root / Path(logo.as_posix())).is_file():
+            raise CatalogError(
+                f"{field}.platforms.antigravity.logo: missing {logo.as_posix()}"
+            )
+        suggested_prompts = _string_list(
+            antigravity.get("suggestedPrompts"),
+            f"{field}.platforms.antigravity.suggestedPrompts",
+        )
+        if len(suggested_prompts) > 3:
+            raise CatalogError(
+                f"{field}.platforms.antigravity.suggestedPrompts: at most 3 prompts are supported"
+            )
 
         # 仅检查安装技能；维护脚本和原始案例不属于技能运行依赖。
         for content_path in (plugin_root / "skills").rglob("*"):
@@ -261,6 +289,7 @@ def load_catalog(root: Path, path: Path = CATALOG_PATH) -> PluginCatalog:
                 codex,
                 claude,
                 dsh,
+                antigravity,
             )
         )
 

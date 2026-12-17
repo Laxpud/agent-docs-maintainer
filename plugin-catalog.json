@@ -81,6 +81,15 @@
             "adr",
             "project-guidance"
           ]
+        },
+        "antigravity": {
+          "displayName": "Agent Docs Maintainer",
+          "logo": "dsh/icon.svg",
+          "suggestedPrompts": [
+            "Use project-docs to initialize or reorganize this repository's documentation.",
+            "Use project-docs to update README, usage/reference guides, architecture, or AGENTS.md.",
+            "Use project-docs-progress to continue TODO tasks or save and link a project plan/spec."
+          ]
         }
       }
     }
