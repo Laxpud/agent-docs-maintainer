@@ -26,8 +26,8 @@
 | Harness / 分发入口 | 日常稳定使用 | 本地开发验证 |
 | --- | --- | --- |
 | **Codex / Claude Code** | 安装远端 `main`；发版升 `version` 后触发更新 | 在分支上运行检查并在隔离会话验证 |
-| **Antigravity** | 安装远端稳定版（仓库自带 `.antigravity-plugin/plugin.json`） | `agy plugin validate .` 本地核对（根目录仓库维护用 `AGENTS.md` 会有一条预期 warning，非错误） |
-| **DSH** | 生产 profile 安装远端稳定版（可加 `#vX.Y.Z` 锁 tag） | `--profile dev` 指向本地目录试装 |
+| **Antigravity** | 安装远端稳定版（仓库自带 `.antigravity-plugin/plugin.json`） | `agy plugin validate .`（根 `AGENTS.md` 有 1 条预期 warning），隔离挂载或 `dev-install` 见[本地开发与隔离测试规则](local-testing.md) |
+| **DSH** | 生产 profile 安装远端稳定版（可加 `#vX.Y.Z` 锁 tag） | `--profile dev-web` 试装验收，或用 `dev-install`（`-dev` 包名）装入自用 profile（见[本地开发与隔离测试规则](local-testing.md)） |
 | **外部市场（如 Vibekits）** | 引用稳定 `main` 或固定 tag | 不引用开发分支 |
 
 ## 4. 发版 Checklist

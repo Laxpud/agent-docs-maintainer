@@ -12,6 +12,7 @@ from __future__ import annotations
 
 import argparse
 from dataclasses import dataclass
+from datetime import datetime, timezone
 import json
 import os
 from pathlib import Path
@@ -178,6 +179,227 @@ def read_json(path: Path) -> dict[str, Any] | None:
     except (OSError, json.JSONDecodeError):
         return None
     return data if isinstance(data, dict) else None
+
+
+def write_json(path: Path, data: dict[str, Any]) -> None:
+    path.write_text(json.dumps(data, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+
+
+def dsh_home_dir() -> Path:
+    return Path(os.environ.get("DSH_HOME") or (Path.home() / ".dsh"))
+
+
+def dev_tarball_store(profile: str, plugin_id: str) -> Path:
+    return Path.home() / ".local/share/agent-plugin-dev/dsh" / profile / plugin_id
+
+
+def ensure_dsh_web_profile(
+    dsh_bin: str,
+    profile: str,
+    *,
+    cwd: Path,
+    env: dict[str, str],
+) -> tuple[bool, str]:
+    """若目标 DSH profile 尚不存在，基于自带 web 模板初始化以包含 Web UI。"""
+
+    pkg_file = dsh_home_dir() / "profiles" / profile / "package.json"
+    if pkg_file.is_file():
+        return True, "profile exists"
+    proc = run_cmd(
+        [dsh_bin, "--profile", profile, "--from-default-profile", "web", "--dump-config"],
+        cwd=cwd,
+        env=env,
+    )
+    if proc.returncode != 0:
+        return False, f"failed to initialize DSH profile '{profile}' from web template: {summarize_output(proc)}"
+    if not pkg_file.is_file():
+        return False, f"DSH profile '{profile}' was initialized without {pkg_file}"
+    return True, f"initialized DSH profile '{profile}' from shipped web template"
+
+
+def pack_persistent_dsh_tarball(
+    npm_bin: str,
+    staged_dir: Path,
+    profile: str,
+    dev_plugin_id: str,
+    *,
+    env: dict[str, str],
+) -> tuple[Path | None, str]:
+    """将开发版包打到持久化目录并带时间戳命名，避免 /tmp 失效或同版本号缓存不刷新。"""
+
+    store_dir = dev_tarball_store(profile, dev_plugin_id)
+    store_dir.mkdir(parents=True, exist_ok=True)
+    with tempfile.TemporaryDirectory(prefix="dsh-pack-") as tmp_pack:
+        pack = run_cmd(
+            [npm_bin, "pack", "--ignore-scripts", "--pack-destination", tmp_pack],
+            cwd=staged_dir,
+            env=env,
+        )
+        if pack.returncode != 0:
+            return None, f"npm pack failed: {summarize_output(pack)}"
+        tarballs = sorted(Path(tmp_pack).glob("*.tgz"))
+        if len(tarballs) != 1:
+            return None, f"expected 1 tarball from npm pack, found {len(tarballs)}"
+        tarball = tarballs[0]
+        stamp = datetime.now(timezone.utc).strftime("%Y%m%d%H%M%S")
+        dest = store_dir / f"{tarball.stem}-{stamp}.tgz"
+        counter = 1
+        while dest.exists():
+            dest = store_dir / f"{tarball.stem}-{stamp}-{counter}.tgz"
+            counter += 1
+        shutil.move(str(tarball), str(dest))
+    return dest, "ok"
+
+
+def prune_old_tarballs(store_dir: Path, keep_path: Path) -> None:
+    for old in store_dir.glob("*.tgz"):
+        if old.resolve() != keep_path.resolve():
+            old.unlink(missing_ok=True)
+
+
+def _replace_yaml_scalar(text: str, key: str, old_value: str, new_value: str) -> str:
+    """仅替换 YAML 行内精确匹配的键值对（保留原有缩进、引号与注释）。"""
+
+    lines: list[str] = []
+    for line in text.splitlines(keepends=True):
+        stripped = line.lstrip()
+        prefix_len = len(line) - len(stripped)
+        if stripped.startswith(f"{key}:"):
+            after_key = stripped[len(key) + 1 :]
+            for candidate in (f'"{old_value}"', f"'{old_value}'", old_value):
+                if after_key.lstrip().startswith(candidate):
+                    line = line[:prefix_len] + stripped.replace(candidate, f'"{new_value}"', 1)
+                    break
+        lines.append(line)
+    return "".join(lines)
+
+
+def stage_dev_copy(
+    source_root: Path,
+    dest_root: Path,
+    target: PluginTarget,
+    label: str,
+) -> tuple[Path, PluginTarget]:
+    """将插件源码复制到临时目录并改写为开发版标识与展示名称，不触碰原仓库。"""
+
+    clean_label = label.strip()
+    if not clean_label:
+        raise ValueError("--dev-label must be a non-empty string")
+
+    shutil.copytree(
+        source_root,
+        dest_root,
+        ignore=shutil.ignore_patterns(".git", "__pycache__", "*.pyc"),
+    )
+
+    rel_dir = target.directory.resolve().relative_to(source_root.resolve())
+    staged_plugin_dir = (dest_root / rel_dir).resolve()
+
+    dev_plugin_id = f"{target.plugin_id}-dev"
+    dev_marketplace_id = f"{target.marketplace_id}-dev"
+    dev_dsh_pkg = f"{target.dsh_package_name}-dev" if target.dsh_package_name else None
+    en_suffix = f" ({clean_label})"
+    zh_suffix = "（开发版）" if clean_label.lower() == "dev" else f"（{clean_label}）"
+
+    # 1. Antigravity manifest
+    for rel_mf in (Path(".antigravity-plugin/plugin.json"), Path("plugin.json")):
+        mf_path = staged_plugin_dir / rel_mf
+        mf = read_json(mf_path)
+        if mf is not None:
+            mf["name"] = dev_plugin_id
+            if isinstance(mf.get("displayName"), str) and not mf["displayName"].endswith(en_suffix):
+                mf["displayName"] = f"{mf['displayName']}{en_suffix}"
+            write_json(mf_path, mf)
+            break
+
+    # 2. Codex manifest & marketplace
+    codex_mf_path = staged_plugin_dir / ".codex-plugin/plugin.json"
+    codex_mf = read_json(codex_mf_path)
+    if codex_mf is not None:
+        codex_mf["name"] = dev_plugin_id
+        interface = codex_mf.get("interface")
+        if isinstance(interface, dict) and isinstance(interface.get("displayName"), str):
+            if not interface["displayName"].endswith(en_suffix):
+                interface["displayName"] = f"{interface['displayName']}{en_suffix}"
+        write_json(codex_mf_path, codex_mf)
+
+    codex_mp_path = dest_root / ".agents/plugins/marketplace.json"
+    codex_mp = read_json(codex_mp_path)
+    if codex_mp is not None:
+        codex_mp["name"] = dev_marketplace_id
+        interface = codex_mp.get("interface")
+        if isinstance(interface, dict) and isinstance(interface.get("displayName"), str):
+            if not interface["displayName"].endswith(en_suffix):
+                interface["displayName"] = f"{interface['displayName']}{en_suffix}"
+        plugins = codex_mp.get("plugins")
+        if isinstance(plugins, list):
+            for item in plugins:
+                if isinstance(item, dict) and item.get("name") == target.plugin_id:
+                    item["name"] = dev_plugin_id
+        write_json(codex_mp_path, codex_mp)
+
+    # 3. Claude Code manifest & marketplace
+    claude_mf_path = staged_plugin_dir / ".claude-plugin/plugin.json"
+    claude_mf = read_json(claude_mf_path)
+    if claude_mf is not None:
+        claude_mf["name"] = dev_plugin_id
+        write_json(claude_mf_path, claude_mf)
+
+    claude_mp_path = dest_root / ".claude-plugin/marketplace.json"
+    claude_mp = read_json(claude_mp_path)
+    if claude_mp is not None:
+        claude_mp["name"] = dev_marketplace_id
+        plugins = claude_mp.get("plugins")
+        if isinstance(plugins, list):
+            for item in plugins:
+                if isinstance(item, dict) and item.get("name") == target.plugin_id:
+                    item["name"] = dev_plugin_id
+        write_json(claude_mp_path, claude_mp)
+
+    # 4. DSH package.json, cordis.patch.yml 与多语言展示资源
+    if dev_dsh_pkg:
+        pkg_path = staged_plugin_dir / "package.json"
+        pkg = read_json(pkg_path)
+        if pkg is not None:
+            pkg["name"] = dev_dsh_pkg
+            write_json(pkg_path, pkg)
+
+    patch_path = staged_plugin_dir / "cordis.patch.yml"
+    if patch_path.is_file():
+        patch_text = patch_path.read_text(encoding="utf-8")
+        patch_text = _replace_yaml_scalar(patch_text, "id", target.plugin_id, dev_plugin_id)
+        if target.dsh_package_name and dev_dsh_pkg:
+            patch_text = _replace_yaml_scalar(
+                patch_text, "name", target.dsh_package_name, dev_dsh_pkg
+            )
+        patch_path.write_text(patch_text, encoding="utf-8")
+
+    locale_dir = staged_plugin_dir / "dsh/locale"
+    if locale_dir.is_dir():
+        for locale_file in sorted(locale_dir.glob("*.json")):
+            locale_data = read_json(locale_file)
+            if locale_data is None:
+                continue
+            meta = locale_data.get("meta")
+            if isinstance(meta, dict) and isinstance(meta.get("title"), str):
+                suffix = zh_suffix if locale_file.stem.lower().startswith("zh") else en_suffix
+                if not meta["title"].endswith(suffix):
+                    meta["title"] = f"{meta['title']}{suffix}"
+                write_json(locale_file, locale_data)
+
+    patched_target = PluginTarget(
+        plugin_id=dev_plugin_id,
+        directory=staged_plugin_dir,
+        version=target.version,
+        marketplace_id=dev_marketplace_id,
+        skills=target.skills,
+        has_codex=target.has_codex,
+        has_claude=target.has_claude,
+        has_dsh=target.has_dsh,
+        has_antigravity=target.has_antigravity,
+        dsh_package_name=dev_dsh_pkg,
+    )
+    return dest_root, patched_target
 
 
 def load_repo_targets(root: Path, selected_ids: Sequence[str] | None = None) -> list[PluginTarget]:
@@ -565,6 +787,7 @@ def run_l2_codex(
     target: PluginTarget,
     resolver: ToolResolver,
     *,
+    dev_label: str | None,
     dry_run: bool,
     keep: bool,
 ) -> CheckOutcome:
@@ -573,15 +796,18 @@ def run_l2_codex(
         return CheckOutcome(name, "SKIP", "Codex marketplace/manifest not configured")
 
     codex_bin = resolver.resolve("codex")
+    preview_id = f"{target.plugin_id}-dev@{target.marketplace_id}-dev" if dev_label else target.qualified_id
     if dry_run:
         display_bin = codex_bin or "codex"
         print(f"[DRY-RUN] {name}")
         print("  CODEX_HOME=$(mktemp -d -t codex-local-test-XXXXXX)")
-        print(f"  {display_bin} plugin marketplace add {root} --json")
-        print(f"  {display_bin} plugin add {target.qualified_id} --json")
+        if dev_label:
+            print(f"  # Stage temporary dev copy ({dev_label}) -> {preview_id}")
+        print(f"  {display_bin} plugin marketplace add {'<staged-repo>' if dev_label else root} --json")
+        print(f"  {display_bin} plugin add {preview_id} --json")
         print(f"  {display_bin} plugin list --json")
         if not keep:
-            print(f"  {display_bin} plugin remove {target.qualified_id} --json && rm -rf \"$CODEX_HOME\"")
+            print(f"  {display_bin} plugin remove {preview_id} --json && rm -rf \"$CODEX_HOME\"")
         return CheckOutcome(name, "PASS", "dry-run preview printed")
 
     if not codex_bin:
@@ -590,15 +816,20 @@ def run_l2_codex(
     tmp_dir = Path(tempfile.mkdtemp(prefix=f"codex-local-test-{target.plugin_id}-"))
     env = resolver.env({"CODEX_HOME": str(tmp_dir)})
     try:
-        add_mp = run_cmd([codex_bin, "plugin", "marketplace", "add", str(root), "--json"], cwd=root, env=env)
+        if dev_label:
+            active_root, active_target = stage_dev_copy(root, tmp_dir / "staged-plugin", target, dev_label)
+        else:
+            active_root, active_target = root, target
+
+        add_mp = run_cmd([codex_bin, "plugin", "marketplace", "add", str(active_root), "--json"], cwd=active_root, env=env)
         if add_mp.returncode != 0:
             return CheckOutcome(name, "FAIL", f"marketplace add failed: {summarize_output(add_mp)}")
 
-        install = run_cmd([codex_bin, "plugin", "add", target.qualified_id, "--json"], cwd=root, env=env)
+        install = run_cmd([codex_bin, "plugin", "add", active_target.qualified_id, "--json"], cwd=active_root, env=env)
         if install.returncode != 0:
             return CheckOutcome(name, "FAIL", f"plugin add failed: {summarize_output(install)}")
 
-        listed = run_cmd([codex_bin, "plugin", "list", "--json"], cwd=root, env=env)
+        listed = run_cmd([codex_bin, "plugin", "list", "--json"], cwd=active_root, env=env)
         if listed.returncode != 0:
             return CheckOutcome(name, "FAIL", f"plugin list failed: {summarize_output(listed)}")
 
@@ -611,18 +842,26 @@ def run_l2_codex(
         matches = [
             item
             for item in (installed or [])
-            if isinstance(item, dict) and item.get("pluginId") == target.qualified_id
+            if isinstance(item, dict) and item.get("pluginId") == active_target.qualified_id
         ]
         if len(matches) != 1:
-            return CheckOutcome(name, "FAIL", f"expected 1 installed entry for {target.qualified_id}, found {len(matches)}")
+            return CheckOutcome(
+                name,
+                "FAIL",
+                f"expected 1 installed entry for {active_target.qualified_id}, found {len(matches)}",
+            )
         entry = matches[0]
-        if str(entry.get("version", "")) != target.version:
-            return CheckOutcome(name, "FAIL", f"version mismatch: got {entry.get('version')!r}, expected {target.version!r}")
+        if str(entry.get("version", "")) != active_target.version:
+            return CheckOutcome(
+                name,
+                "FAIL",
+                f"version mismatch: got {entry.get('version')!r}, expected {active_target.version!r}",
+            )
         source = entry.get("source") if isinstance(entry.get("source"), dict) else {}
         install_path_raw = source.get("path")
         if not isinstance(install_path_raw, str):
             return CheckOutcome(name, "FAIL", "installed Codex entry missing source.path")
-        missing = verify_installed_skills(Path(install_path_raw), target)
+        missing = verify_installed_skills(Path(install_path_raw), active_target)
         if missing:
             return CheckOutcome(name, "FAIL", f"missing installed skill(s): {', '.join(missing)}")
 
@@ -630,12 +869,20 @@ def run_l2_codex(
             print(f"  [KEEP] Codex isolated CODEX_HOME: {tmp_dir}")
             print(f"  [KEEP] Interactive smoke: env CODEX_HOME={tmp_dir} codex")
             print(f"  [KEEP] Cleanup: rm -rf {tmp_dir}")
-            return CheckOutcome(name, "PASS", f"installed {target.qualified_id}@{target.version} (kept in {tmp_dir})")
+            return CheckOutcome(
+                name,
+                "PASS",
+                f"installed {active_target.qualified_id}@{active_target.version} (kept in {tmp_dir})",
+            )
 
-        remove = run_cmd([codex_bin, "plugin", "remove", target.qualified_id, "--json"], cwd=root, env=env)
+        remove = run_cmd([codex_bin, "plugin", "remove", active_target.qualified_id, "--json"], cwd=active_root, env=env)
         if remove.returncode != 0:
             return CheckOutcome(name, "FAIL", f"plugin remove failed: {summarize_output(remove)}")
-        return CheckOutcome(name, "PASS", f"isolated install/list/remove verified ({target.qualified_id}@{target.version})")
+        return CheckOutcome(
+            name,
+            "PASS",
+            f"isolated install/list/remove verified ({active_target.qualified_id}@{active_target.version})",
+        )
     finally:
         if not keep:
             shutil.rmtree(tmp_dir, ignore_errors=True)
@@ -646,6 +893,7 @@ def run_l2_claude(
     target: PluginTarget,
     resolver: ToolResolver,
     *,
+    dev_label: str | None,
     dry_run: bool,
     keep: bool,
 ) -> CheckOutcome:
@@ -654,16 +902,20 @@ def run_l2_claude(
         return CheckOutcome(name, "SKIP", "Claude marketplace/manifest not configured")
 
     claude_bin = resolver.resolve("claude")
+    preview_plugin = f"{target.plugin_id}-dev" if dev_label else target.plugin_id
+    preview_qualified = f"{preview_plugin}@{target.marketplace_id}-dev" if dev_label else target.qualified_id
     if dry_run:
         display_bin = claude_bin or "claude"
         print(f"[DRY-RUN] {name}")
-        print(f"  # Fast zero-state session mount: {display_bin} --plugin-dir {target.directory}")
+        print(f"  # Fast zero-state session mount: {display_bin} --plugin-dir {'<staged-plugin>' if dev_label else target.directory}")
         print("  CLAUDE_CONFIG_DIR=$(mktemp -d -t claude-local-test-XXXXXX)")
-        print(f"  {display_bin} plugin marketplace add {root}")
-        print(f"  {display_bin} plugin install {target.qualified_id} --scope user")
+        if dev_label:
+            print(f"  # Stage temporary dev copy ({dev_label}) -> {preview_qualified}")
+        print(f"  {display_bin} plugin marketplace add {'<staged-repo>' if dev_label else root}")
+        print(f"  {display_bin} plugin install {preview_qualified} --scope user")
         print(f"  {display_bin} plugin list --json")
         if not keep:
-            print(f"  {display_bin} plugin uninstall {target.plugin_id} --scope user && rm -rf \"$CLAUDE_CONFIG_DIR\"")
+            print(f"  {display_bin} plugin uninstall {preview_plugin} --scope user && rm -rf \"$CLAUDE_CONFIG_DIR\"")
         return CheckOutcome(name, "PASS", "dry-run preview printed")
 
     if not claude_bin:
@@ -675,19 +927,24 @@ def run_l2_claude(
         prepend_paths=(str(Path(claude_bin).parent),),
     )
     try:
-        add_mp = run_cmd([claude_bin, "plugin", "marketplace", "add", str(root)], cwd=root, env=env)
+        if dev_label:
+            active_root, active_target = stage_dev_copy(root, tmp_dir / "staged-plugin", target, dev_label)
+        else:
+            active_root, active_target = root, target
+
+        add_mp = run_cmd([claude_bin, "plugin", "marketplace", "add", str(active_root)], cwd=active_root, env=env)
         if add_mp.returncode != 0:
             return CheckOutcome(name, "FAIL", f"marketplace add failed: {summarize_output(add_mp)}")
 
         install = run_cmd(
-            [claude_bin, "plugin", "install", target.qualified_id, "--scope", "user"],
-            cwd=root,
+            [claude_bin, "plugin", "install", active_target.qualified_id, "--scope", "user"],
+            cwd=active_root,
             env=env,
         )
         if install.returncode != 0:
             return CheckOutcome(name, "FAIL", f"plugin install failed: {summarize_output(install)}")
 
-        listed = run_cmd([claude_bin, "plugin", "list", "--json"], cwd=root, env=env)
+        listed = run_cmd([claude_bin, "plugin", "list", "--json"], cwd=active_root, env=env)
         if listed.returncode != 0:
             return CheckOutcome(name, "FAIL", f"plugin list failed: {summarize_output(listed)}")
 
@@ -699,35 +956,51 @@ def run_l2_claude(
         matches = [
             item
             for item in (payload if isinstance(payload, list) else [])
-            if isinstance(item, dict) and item.get("id") == target.qualified_id
+            if isinstance(item, dict) and item.get("id") == active_target.qualified_id
         ]
         if len(matches) != 1:
-            return CheckOutcome(name, "FAIL", f"expected 1 installed entry for {target.qualified_id}, found {len(matches)}")
+            return CheckOutcome(
+                name,
+                "FAIL",
+                f"expected 1 installed entry for {active_target.qualified_id}, found {len(matches)}",
+            )
         entry = matches[0]
-        if str(entry.get("version", "")) != target.version:
-            return CheckOutcome(name, "FAIL", f"version mismatch: got {entry.get('version')!r}, expected {target.version!r}")
+        if str(entry.get("version", "")) != active_target.version:
+            return CheckOutcome(
+                name,
+                "FAIL",
+                f"version mismatch: got {entry.get('version')!r}, expected {active_target.version!r}",
+            )
         install_path_raw = entry.get("installPath")
         if not isinstance(install_path_raw, str):
             return CheckOutcome(name, "FAIL", "installed Claude entry missing installPath")
-        missing = verify_installed_skills(Path(install_path_raw), target)
+        missing = verify_installed_skills(Path(install_path_raw), active_target)
         if missing:
             return CheckOutcome(name, "FAIL", f"missing installed skill(s): {', '.join(missing)}")
 
         if keep:
             print(f"  [KEEP] Claude isolated CLAUDE_CONFIG_DIR: {tmp_dir}")
             print(f"  [KEEP] Interactive smoke: env CLAUDE_CONFIG_DIR={tmp_dir} claude")
-            print(f"  [KEEP] Fast zero-state mount: claude --plugin-dir {target.directory}")
+            print(f"  [KEEP] Fast zero-state mount: claude --plugin-dir {active_target.directory}")
             print(f"  [KEEP] Cleanup: rm -rf {tmp_dir}")
-            return CheckOutcome(name, "PASS", f"installed {target.qualified_id}@{target.version} (kept in {tmp_dir})")
+            return CheckOutcome(
+                name,
+                "PASS",
+                f"installed {active_target.qualified_id}@{active_target.version} (kept in {tmp_dir})",
+            )
 
         uninstall = run_cmd(
-            [claude_bin, "plugin", "uninstall", target.plugin_id, "--scope", "user"],
-            cwd=root,
+            [claude_bin, "plugin", "uninstall", active_target.plugin_id, "--scope", "user"],
+            cwd=active_root,
             env=env,
         )
         if uninstall.returncode != 0:
             return CheckOutcome(name, "FAIL", f"plugin uninstall failed: {summarize_output(uninstall)}")
-        return CheckOutcome(name, "PASS", f"isolated install/list/uninstall verified ({target.qualified_id}@{target.version})")
+        return CheckOutcome(
+            name,
+            "PASS",
+            f"isolated install/list/uninstall verified ({active_target.qualified_id}@{active_target.version})",
+        )
     finally:
         if not keep:
             shutil.rmtree(tmp_dir, ignore_errors=True)
@@ -740,6 +1013,7 @@ def run_l2_dsh(
     *,
     profile: str,
     allow_reserved_profile: bool,
+    dev_label: str | None,
     dry_run: bool,
     keep: bool,
 ) -> CheckOutcome:
@@ -757,12 +1031,23 @@ def run_l2_dsh(
 
     npm_bin = resolver.resolve("npm")
     dsh_bin = resolver.resolve("dsh")
+    preview_pkg = f"{target.dsh_package_name}-dev" if dev_label else target.dsh_package_name
+    preview_id = f"{target.plugin_id}-dev" if dev_label else target.plugin_id
+    profile_exists = (dsh_home_dir() / "profiles" / profile / "package.json").is_file()
     if dry_run:
         print(f"[DRY-RUN] {name}")
-        print(f"  {npm_bin or 'npm'} pack --ignore-scripts --pack-destination <tmp-dir>")
-        print(f"  {dsh_bin or 'dsh'} plugin --profile {profile} add <tmp-dir>/<package>.tgz")
-        if not keep:
-            print(f"  {dsh_bin or 'dsh'} plugin --profile {profile} remove {target.dsh_package_name}")
+        if not profile_exists:
+            print(f"  {dsh_bin or 'dsh'} --profile {profile} --from-default-profile web --dump-config")
+        if dev_label:
+            print(f"  # Stage temporary dev copy ({dev_label}) -> {preview_pkg}")
+        if keep:
+            store_dir = dev_tarball_store(profile, preview_id)
+            print(f"  {npm_bin or 'npm'} pack --ignore-scripts -> {store_dir}/<package>-<timestamp>.tgz")
+            print(f"  {dsh_bin or 'dsh'} plugin --profile {profile} add {store_dir}/<package>-<timestamp>.tgz")
+        else:
+            print(f"  {npm_bin or 'npm'} pack --ignore-scripts --pack-destination <tmp-dir>")
+            print(f"  {dsh_bin or 'dsh'} plugin --profile {profile} add <tmp-dir>/<package>.tgz")
+            print(f"  {dsh_bin or 'dsh'} plugin --profile {profile} remove {preview_pkg}")
         return CheckOutcome(name, "PASS", f"dry-run preview printed (profile={profile})")
 
     if not npm_bin or not dsh_bin:
@@ -770,11 +1055,48 @@ def run_l2_dsh(
         return CheckOutcome(name, "SKIP", f"missing CLI(s): {', '.join(missing)}")
 
     tmp_dir = Path(tempfile.mkdtemp(prefix=f"dsh-local-test-{target.plugin_id}-"))
-    env = resolver.env()
+    env = resolver.env(prepend_paths=(str(Path(npm_bin).parent),))
     try:
+        ok_profile, profile_msg = ensure_dsh_web_profile(dsh_bin, profile, cwd=root, env=env)
+        if not ok_profile:
+            return CheckOutcome(name, "FAIL", profile_msg)
+
+        if dev_label:
+            _, active_target = stage_dev_copy(root, tmp_dir / "staged-plugin", target, dev_label)
+        else:
+            active_target = target
+        assert active_target.dsh_package_name is not None
+
+        if keep:
+            tarball, pack_msg = pack_persistent_dsh_tarball(
+                npm_bin,
+                active_target.directory,
+                profile,
+                active_target.plugin_id,
+                env=env,
+            )
+            if tarball is None:
+                return CheckOutcome(name, "FAIL", pack_msg)
+            add_proc = run_cmd(
+                [dsh_bin, "plugin", "--profile", profile, "add", str(tarball)],
+                cwd=root,
+                env=env,
+            )
+            if add_proc.returncode != 0:
+                return CheckOutcome(name, "FAIL", f"dsh plugin add failed: {summarize_output(add_proc)}")
+            prune_old_tarballs(tarball.parent, tarball)
+            print(f"  [KEEP] DSH profile '{profile}' has {active_target.dsh_package_name} installed from {tarball}")
+            print(f"  [KEEP] Boot DSH Web: dsh --profile {profile} (check port flags via: dsh --profile {profile} --help)")
+            print(f"  [KEEP] Cleanup: python3 scripts/local_test.py dev-remove --target dsh --dsh-profile {profile}")
+            return CheckOutcome(
+                name,
+                "PASS",
+                f"installed {active_target.dsh_package_name} into DSH profile '{profile}' (kept at {tarball})",
+            )
+
         pack = run_cmd(
             [npm_bin, "pack", "--ignore-scripts", "--pack-destination", str(tmp_dir)],
-            cwd=target.directory,
+            cwd=active_target.directory,
             env=env,
         )
         if pack.returncode != 0:
@@ -792,19 +1114,18 @@ def run_l2_dsh(
         if add_proc.returncode != 0:
             return CheckOutcome(name, "FAIL", f"dsh plugin add failed: {summarize_output(add_proc)}")
 
-        if keep:
-            print(f"  [KEEP] DSH profile '{profile}' has {target.dsh_package_name} installed from {tarball.name}")
-            print(f"  [KEEP] Cleanup: dsh plugin --profile {profile} remove {target.dsh_package_name}")
-            return CheckOutcome(name, "PASS", f"installed {target.dsh_package_name} into DSH profile '{profile}' (kept)")
-
         rem_proc = run_cmd(
-            [dsh_bin, "plugin", "--profile", profile, "remove", target.dsh_package_name],
+            [dsh_bin, "plugin", "--profile", profile, "remove", active_target.dsh_package_name],
             cwd=root,
             env=env,
         )
         if rem_proc.returncode != 0:
             return CheckOutcome(name, "FAIL", f"dsh plugin remove failed: {summarize_output(rem_proc)}")
-        return CheckOutcome(name, "PASS", f"isolated tarball add/remove verified in profile '{profile}'")
+        return CheckOutcome(
+            name,
+            "PASS",
+            f"isolated tarball add/remove verified in profile '{profile}' ({active_target.dsh_package_name})",
+        )
     finally:
         shutil.rmtree(tmp_dir, ignore_errors=True)
 
@@ -815,6 +1136,7 @@ def run_l2_antigravity(
     resolver: ToolResolver,
     *,
     sandbox_dir: Path | None,
+    dev_label: str | None,
     dry_run: bool,
     keep: bool,
 ) -> CheckOutcome:
@@ -824,6 +1146,7 @@ def run_l2_antigravity(
 
     agy_bin = resolver.resolve("agy")
     keep_sandbox = keep or (sandbox_dir is not None)
+    mount_id = f"{target.plugin_id}-dev" if dev_label else target.plugin_id
 
     if sandbox_dir is not None:
         resolved_sandbox = sandbox_dir.expanduser().resolve()
@@ -838,9 +1161,12 @@ def run_l2_antigravity(
 
     if dry_run:
         sandbox_label = str(resolved_sandbox) if resolved_sandbox else "<tmp-agy-sandbox>"
-        mount_path = f"{sandbox_label}/.agents/plugins/{target.plugin_id}"
+        mount_path = f"{sandbox_label}/.agents/plugins/{mount_id}"
         print(f"[DRY-RUN] {name}")
-        print(f"  ln -s {target.directory} {mount_path}")
+        if dev_label:
+            print(f"  # Stage temporary dev copy ({dev_label}) -> {mount_path}")
+        else:
+            print(f"  ln -s {target.directory} {mount_path}")
         print(f"  {agy_bin or 'agy'} plugin validate {mount_path} --json")
         if keep_sandbox:
             print(f"  # Open {sandbox_label} in Antigravity IDE/App/CLI to test workspace-scoped plugin")
@@ -857,27 +1183,42 @@ def run_l2_antigravity(
     else:
         sandbox = Path(tempfile.mkdtemp(prefix=f"agy-local-test-{target.plugin_id}-"))
 
-    mount_dir = sandbox / ".agents" / "plugins" / target.plugin_id
+    marker = sandbox / ".agy-plugin-sandbox-managed"
+    mount_dir = sandbox / ".agents" / "plugins" / mount_id
     try:
         mount_dir.parent.mkdir(parents=True, exist_ok=True)
         if mount_dir.is_symlink() or mount_dir.is_file():
             mount_dir.unlink()
         elif mount_dir.is_dir():
-            return CheckOutcome(name, "FAIL", f"refusing to overwrite existing non-symlink directory: {mount_dir}")
-        os.symlink(target.directory, mount_dir)
+            if not (dev_label and marker.is_file()):
+                return CheckOutcome(
+                    name,
+                    "FAIL",
+                    f"refusing to overwrite existing non-symlink directory: {mount_dir}",
+                )
+            shutil.rmtree(mount_dir)
+
+        marker.write_text("managed by scripts/local_test.py\n", encoding="utf-8")
+
+        if dev_label:
+            _, active_target = stage_dev_copy(target.directory, mount_dir, target, dev_label)
+            mount_desc = f"{mount_dir} (dev copy: {dev_label})"
+        else:
+            os.symlink(target.directory, mount_dir)
+            active_target = target
+            mount_desc = f"{mount_dir} -> {target.directory}"
 
         readme = sandbox / "README.md"
-        if not readme.exists():
-            readme.write_text(
-                f"# Temporary Antigravity Plugin Test Sandbox\n\n"
-                f"Mounted plugin: `{target.plugin_id}@{target.version}` -> `{target.directory}`\n",
-                encoding="utf-8",
-            )
+        readme.write_text(
+            f"# Temporary Antigravity Plugin Test Sandbox\n\n"
+            f"Mounted plugin: `{active_target.plugin_id}@{active_target.version}` ({mount_desc})\n",
+            encoding="utf-8",
+        )
 
         ok, detail = validate_agy_directory(
             agy_bin,
             mount_dir,
-            len(target.skills),
+            len(active_target.skills),
             cwd=sandbox,
             env=resolver.env(),
         )
@@ -886,7 +1227,7 @@ def run_l2_antigravity(
 
         if keep_sandbox:
             print(f"  [KEEP] Antigravity sandbox workspace: {sandbox}")
-            print(f"  [KEEP] Mounted plugin symlink: {mount_dir} -> {target.directory}")
+            print(f"  [KEEP] Mounted plugin: {mount_desc}")
             print(f"  [KEEP] Open {sandbox} in Antigravity to verify skills & suggestedPrompts without touching ~/.gemini.")
             print(f"  [KEEP] Cleanup: rm -rf {sandbox}")
             return CheckOutcome(name, "PASS", f"workspace sandbox validated ({detail}; kept at {sandbox})")
@@ -918,9 +1259,27 @@ def cmd_l2(args: argparse.Namespace, root: Path, resolver: ToolResolver) -> int:
 
     for target in targets:
         if "codex" in selected_harnesses:
-            outcomes.append(run_l2_codex(root, target, resolver, dry_run=args.dry_run, keep=args.keep))
+            outcomes.append(
+                run_l2_codex(
+                    root,
+                    target,
+                    resolver,
+                    dev_label=args.dev_label,
+                    dry_run=args.dry_run,
+                    keep=args.keep,
+                )
+            )
         if "claude" in selected_harnesses:
-            outcomes.append(run_l2_claude(root, target, resolver, dry_run=args.dry_run, keep=args.keep))
+            outcomes.append(
+                run_l2_claude(
+                    root,
+                    target,
+                    resolver,
+                    dev_label=args.dev_label,
+                    dry_run=args.dry_run,
+                    keep=args.keep,
+                )
+            )
         if "dsh" in selected_harnesses:
             outcomes.append(
                 run_l2_dsh(
@@ -929,6 +1288,7 @@ def cmd_l2(args: argparse.Namespace, root: Path, resolver: ToolResolver) -> int:
                     resolver,
                     profile=args.dsh_profile,
                     allow_reserved_profile=args.allow_reserved_profile,
+                    dev_label=args.dev_label,
                     dry_run=args.dry_run,
                     keep=args.keep,
                 )
@@ -940,12 +1300,261 @@ def cmd_l2(args: argparse.Namespace, root: Path, resolver: ToolResolver) -> int:
                     target,
                     resolver,
                     sandbox_dir=args.sandbox_dir,
+                    dev_label=args.dev_label,
                     dry_run=args.dry_run,
                     keep=args.keep,
                 )
             )
 
     return print_summary(outcomes, strict_tools=args.strict_tools)
+
+
+def _run_build_steps(root: Path, resolver: ToolResolver) -> CheckOutcome | None:
+    """在打包安装开发版前可选重建技能与元数据生成物。"""
+
+    build_scripts = (
+        ("build-skills", root / "scripts/build_project_docs.py", [sys.executable, "scripts/build_project_docs.py", "--write"]),
+        ("sync-metadata", root / "scripts/sync_plugin_metadata.py", [sys.executable, "scripts/sync_plugin_metadata.py", "--write"]),
+    )
+    for name, script_path, cmd in build_scripts:
+        if not script_path.is_file():
+            continue
+        proc = run_cmd(cmd, cwd=root, env=resolver.env())
+        if proc.returncode != 0:
+            return CheckOutcome(name, "FAIL", summarize_output(proc))
+    return None
+
+
+def cmd_dev_install(args: argparse.Namespace, root: Path, resolver: ToolResolver) -> int:
+    """自助安装或更新带 -dev 隔离标识的开发版插件，供本地日常使用。"""
+
+    if args.target == "dsh" and not args.dsh_profile:
+        print("FAIL: --dsh-profile is required when --target dsh", file=sys.stderr)
+        return 2
+
+    branch, _ = git_branch_info(root, resolver)
+    if branch in RESERVED_BRANCHES and not args.allow_main:
+        print(
+            f"FAIL: refusing dev-install from protected branch '{branch}' "
+            "(switch to a dev branch or pass --allow-main)",
+            file=sys.stderr,
+        )
+        return 1
+
+    label = args.dev_label.strip()
+    if not label:
+        print("FAIL: --dev-label must be a non-empty string", file=sys.stderr)
+        return 1
+
+    targets = load_repo_targets(root, args.plugins)
+    outcomes: list[CheckOutcome] = []
+
+    if args.build and not args.dry_run:
+        build_err = _run_build_steps(root, resolver)
+        if build_err is not None:
+            return print_summary([build_err], strict_tools=False)
+
+    for target in targets:
+        if args.target == "dsh":
+            name = f"dev-install-dsh:{target.plugin_id}"
+            if not target.has_dsh or not target.dsh_package_name:
+                outcomes.append(CheckOutcome(name, "SKIP", "DSH bundle not configured"))
+                continue
+            npm_bin = resolver.resolve("npm")
+            dsh_bin = resolver.resolve("dsh")
+            dev_id = f"{target.plugin_id}-dev"
+            dev_pkg = f"{target.dsh_package_name}-dev"
+            profile = args.dsh_profile
+            store_dir = dev_tarball_store(profile, dev_id)
+            if args.dry_run:
+                print(f"[DRY-RUN] {name}")
+                if args.build:
+                    print("  # Rebuild skills & generated metadata (--write)")
+                if not (dsh_home_dir() / "profiles" / profile / "package.json").is_file():
+                    print(f"  {dsh_bin or 'dsh'} --profile {profile} --from-default-profile web --dump-config")
+                print(f"  # Stage dev copy ({label}) -> {dev_pkg}")
+                print(f"  {npm_bin or 'npm'} pack --ignore-scripts -> {store_dir}/<package>-<timestamp>.tgz")
+                print(f"  {dsh_bin or 'dsh'} plugin --profile {profile} add {store_dir}/<package>-<timestamp>.tgz")
+                outcomes.append(CheckOutcome(name, "PASS", f"dry-run preview printed (profile={profile})"))
+                continue
+
+            if not npm_bin or not dsh_bin:
+                missing = [t for t, f in (("npm", npm_bin), ("dsh", dsh_bin)) if not f]
+                outcomes.append(CheckOutcome(name, "FAIL", f"missing CLI(s): {', '.join(missing)}"))
+                continue
+
+            env = resolver.env(prepend_paths=(str(Path(npm_bin).parent),))
+            ok_profile, profile_msg = ensure_dsh_web_profile(dsh_bin, profile, cwd=root, env=env)
+            if not ok_profile:
+                outcomes.append(CheckOutcome(name, "FAIL", profile_msg))
+                continue
+
+            with tempfile.TemporaryDirectory(prefix=f"dsh-dev-stage-{target.plugin_id}-") as tmp:
+                _, active_target = stage_dev_copy(root, Path(tmp) / "staged-plugin", target, label)
+                assert active_target.dsh_package_name is not None
+                tarball, pack_msg = pack_persistent_dsh_tarball(
+                    npm_bin,
+                    active_target.directory,
+                    profile,
+                    active_target.plugin_id,
+                    env=env,
+                )
+            if tarball is None:
+                outcomes.append(CheckOutcome(name, "FAIL", pack_msg))
+                continue
+
+            add_proc = run_cmd(
+                [dsh_bin, "plugin", "--profile", profile, "add", str(tarball)],
+                cwd=root,
+                env=env,
+            )
+            if add_proc.returncode != 0:
+                outcomes.append(CheckOutcome(name, "FAIL", f"dsh plugin add failed: {summarize_output(add_proc)}"))
+                continue
+            prune_old_tarballs(tarball.parent, tarball)
+
+            profile_pkg = read_json(dsh_home_dir() / "profiles" / profile / "package.json") or {}
+            dsh_cfg = profile_pkg.get("dsh") if isinstance(profile_pkg.get("dsh"), dict) else {}
+            profile_cfg = dsh_cfg.get("profile") if isinstance(dsh_cfg.get("profile"), dict) else {}
+            bundles = profile_cfg.get("bundles") if isinstance(profile_cfg.get("bundles"), list) else []
+            if active_target.dsh_package_name not in bundles:
+                print(
+                    f"  [NOTE] '{active_target.dsh_package_name}' is installed in profile '{profile}', "
+                    "not yet enabled in dsh.profile.bundles; enable it once in DSH Web Plugins panel "
+                    "(or restart DSH after enabling)."
+                )
+            else:
+                print(f"  [NOTE] Updated '{active_target.dsh_package_name}' in profile '{profile}'; restart/reload DSH to pick up changes.")
+            outcomes.append(
+                CheckOutcome(
+                    name,
+                    "PASS",
+                    f"installed/updated {active_target.dsh_package_name} in profile '{profile}' ({tarball.name})",
+                )
+            )
+        else:
+            name = f"dev-install-antigravity:{target.plugin_id}"
+            if not target.has_antigravity:
+                outcomes.append(CheckOutcome(name, "SKIP", "Antigravity manifest not configured"))
+                continue
+            agy_bin = resolver.resolve("agy")
+            dev_id = f"{target.plugin_id}-dev"
+            if args.dry_run:
+                print(f"[DRY-RUN] {name}")
+                if args.build:
+                    print("  # Rebuild skills & generated metadata (--write)")
+                print(f"  # Stage dev copy ({label}) -> {dev_id}")
+                print(f"  {agy_bin or 'agy'} plugin validate <staged-dir> --json")
+                print(f"  {agy_bin or 'agy'} plugin uninstall {dev_id}  # if already installed")
+                print(f"  {agy_bin or 'agy'} plugin install <staged-dir>")
+                outcomes.append(CheckOutcome(name, "PASS", "dry-run preview printed"))
+                continue
+            if not agy_bin:
+                outcomes.append(CheckOutcome(name, "FAIL", "agy not found in PATH (set AGY_BIN)"))
+                continue
+
+            env = resolver.env()
+            with tempfile.TemporaryDirectory(prefix=f"agy-dev-stage-{target.plugin_id}-") as tmp:
+                _, active_target = stage_dev_copy(root, Path(tmp) / dev_id, target, label)
+                ok, detail = validate_agy_directory(
+                    agy_bin,
+                    active_target.directory,
+                    len(active_target.skills),
+                    cwd=root,
+                    env=env,
+                )
+                if not ok:
+                    outcomes.append(CheckOutcome(name, "FAIL", detail))
+                    continue
+
+                listed = run_cmd([agy_bin, "plugin", "list", "--json"], cwd=root, env=env)
+                if listed.returncode == 0:
+                    try:
+                        installed_list = json.loads(listed.stdout)
+                    except json.JSONDecodeError:
+                        installed_list = []
+                    if isinstance(installed_list, list) and any(
+                        isinstance(item, dict) and item.get("name") == dev_id for item in installed_list
+                    ):
+                        uninst = run_cmd([agy_bin, "plugin", "uninstall", dev_id], cwd=root, env=env)
+                        if uninst.returncode != 0:
+                            outcomes.append(
+                                CheckOutcome(name, "FAIL", f"uninstall prior dev plugin failed: {summarize_output(uninst)}")
+                            )
+                            continue
+
+                inst = run_cmd([agy_bin, "plugin", "install", str(active_target.directory)], cwd=root, env=env)
+                if inst.returncode != 0:
+                    outcomes.append(CheckOutcome(name, "FAIL", f"agy plugin install failed: {summarize_output(inst)}"))
+                    continue
+                outcomes.append(
+                    CheckOutcome(name, "PASS", f"installed/updated {dev_id} in Antigravity ({detail})")
+                )
+
+    return print_summary(outcomes, strict_tools=False)
+
+
+def cmd_dev_remove(args: argparse.Namespace, root: Path, resolver: ToolResolver) -> int:
+    """卸载自助安装的 -dev 开发版插件并清理持久化 tarball 缓存。"""
+
+    if args.target == "dsh" and not args.dsh_profile:
+        print("FAIL: --dsh-profile is required when --target dsh", file=sys.stderr)
+        return 2
+
+    targets = load_repo_targets(root, args.plugins)
+    outcomes: list[CheckOutcome] = []
+
+    for target in targets:
+        dev_id = f"{target.plugin_id}-dev"
+        if args.target == "dsh":
+            name = f"dev-remove-dsh:{target.plugin_id}"
+            if not target.has_dsh or not target.dsh_package_name:
+                outcomes.append(CheckOutcome(name, "SKIP", "DSH bundle not configured"))
+                continue
+            dsh_bin = resolver.resolve("dsh")
+            dev_pkg = f"{target.dsh_package_name}-dev"
+            profile = args.dsh_profile
+            store_dir = dev_tarball_store(profile, dev_id)
+            if args.dry_run:
+                print(f"[DRY-RUN] {name}")
+                print(f"  {dsh_bin or 'dsh'} plugin --profile {profile} remove {dev_pkg}")
+                print(f"  rm -rf {store_dir}")
+                outcomes.append(CheckOutcome(name, "PASS", f"dry-run preview printed (profile={profile})"))
+                continue
+            if not dsh_bin:
+                outcomes.append(CheckOutcome(name, "FAIL", "dsh not found in PATH (set DSH_BIN)"))
+                continue
+            rem_proc = run_cmd(
+                [dsh_bin, "plugin", "--profile", profile, "remove", dev_pkg],
+                cwd=root,
+                env=resolver.env(),
+            )
+            if rem_proc.returncode != 0:
+                outcomes.append(CheckOutcome(name, "FAIL", f"dsh plugin remove failed: {summarize_output(rem_proc)}"))
+                continue
+            shutil.rmtree(store_dir, ignore_errors=True)
+            outcomes.append(CheckOutcome(name, "PASS", f"removed {dev_pkg} from profile '{profile}'"))
+        else:
+            name = f"dev-remove-antigravity:{target.plugin_id}"
+            if not target.has_antigravity:
+                outcomes.append(CheckOutcome(name, "SKIP", "Antigravity manifest not configured"))
+                continue
+            agy_bin = resolver.resolve("agy")
+            if args.dry_run:
+                print(f"[DRY-RUN] {name}")
+                print(f"  {agy_bin or 'agy'} plugin uninstall {dev_id}")
+                outcomes.append(CheckOutcome(name, "PASS", "dry-run preview printed"))
+                continue
+            if not agy_bin:
+                outcomes.append(CheckOutcome(name, "FAIL", "agy not found in PATH (set AGY_BIN)"))
+                continue
+            uninst = run_cmd([agy_bin, "plugin", "uninstall", dev_id], cwd=root, env=resolver.env())
+            if uninst.returncode != 0:
+                outcomes.append(CheckOutcome(name, "FAIL", f"agy plugin uninstall failed: {summarize_output(uninst)}"))
+                continue
+            outcomes.append(CheckOutcome(name, "PASS", f"uninstalled {dev_id} from Antigravity"))
+
+    return print_summary(outcomes, strict_tools=False)
 
 
 def print_summary(outcomes: Sequence[CheckOutcome], *, strict_tools: bool) -> int:
@@ -1022,8 +1631,8 @@ def parse_args() -> argparse.Namespace:
     )
     p_l2.add_argument(
         "--dsh-profile",
-        default="local-test",
-        help="isolated DSH profile name (default: local-test; reserved daily names rejected)",
+        default="dev-web",
+        help="isolated DSH profile name (default: dev-web; auto-initialized from web template if missing; reserved daily names rejected)",
     )
     p_l2.add_argument(
         "--allow-reserved-profile",
@@ -1035,8 +1644,32 @@ def parse_args() -> argparse.Namespace:
         type=Path,
         help="explicit external workspace directory for Antigravity sandbox mount (implies keeping sandbox)",
     )
+    p_l2.add_argument(
+        "--dev-label",
+        metavar="LABEL",
+        help="stage a temporary copy with a dev suffix on plugin IDs and display names (e.g. Dev) without editing the repository",
+    )
     p_l2.add_argument("--require-feature-branch", action="store_true", help="fail if on main/master")
     p_l2.add_argument("--strict-tools", action="store_true", help="treat skipped targets (missing CLI) as failures")
+
+    p_dev_install = subparsers.add_parser(
+        "dev-install",
+        help="self-service install/update of a -dev labeled build into your local DSH profile or Antigravity",
+    )
+    p_dev_install.add_argument("--target", required=True, choices=("dsh", "antigravity"), help="target client")
+    p_dev_install.add_argument("--dsh-profile", metavar="NAME", help="target DSH profile (required for --target dsh, e.g. super-agent)")
+    p_dev_install.add_argument("--dev-label", default="Dev", metavar="LABEL", help="display suffix for the dev build (default: Dev)")
+    p_dev_install.add_argument("--build", action="store_true", help="rebuild skills/metadata before staging the dev build")
+    p_dev_install.add_argument("--allow-main", action="store_true", help="allow installing from main/master (default refuses)")
+    p_dev_install.add_argument("--dry-run", action="store_true", help="print commands without executing them")
+
+    p_dev_remove = subparsers.add_parser(
+        "dev-remove",
+        help="uninstall the -dev labeled build and clean cached dev tarballs",
+    )
+    p_dev_remove.add_argument("--target", required=True, choices=("dsh", "antigravity"), help="target client")
+    p_dev_remove.add_argument("--dsh-profile", metavar="NAME", help="target DSH profile (required for --target dsh)")
+    p_dev_remove.add_argument("--dry-run", action="store_true", help="print commands without executing them")
 
     return parser.parse_args()
 
@@ -1052,6 +1685,10 @@ def main() -> int:
             return cmd_l1(args, root, resolver)
         if args.command == "l2":
             return cmd_l2(args, root, resolver)
+        if args.command == "dev-install":
+            return cmd_dev_install(args, root, resolver)
+        if args.command == "dev-remove":
+            return cmd_dev_remove(args, root, resolver)
         return 2
     except (OSError, ValueError) as error:
         print(f"FAIL: {error}", file=sys.stderr)

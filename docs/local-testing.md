@@ -4,7 +4,8 @@
 
 ## 1. 分支与工作区开发纪律
 
-- **`main` 只保留已验证的可发布态**：任何文案、脚本、manifest 或 harness 适配修改，一律从 `main` 切特性分支（`feat/*`、`fix/*`、`refactor/*`），不在 `main` 直接留半成品。
+- **`main` 只保留正式发布态**：任何文案、脚本、manifest 或 harness 适配修改，一律在特性分支（`feat/*`、`fix/*`、`refactor/*`）进行，保持 `main` 不动。
+- **开发分支自由改与本机自用**：在开发分支里可以直接修改维护源、重建技能，并通过 `dev-install` 把带 `-dev` 标识的开发版装进本机自用环境日常使用，不影响正式版。
 - **需要并行维护或边用边测时用 `git worktree`**：
   ```bash
   git worktree add ../<repo>-feat-xxx -b feat/xxx main
@@ -12,9 +13,9 @@
   git worktree remove ../<repo>-feat-xxx
   ```
 - **分支期 vs 发版期职责分离**：
-  - 分支开发期：改动维护源后及时重建自包含技能（如 `python3 scripts/build_project_docs.py --write`）并运行检查；**不提前**把 [CHANGELOG.md](../CHANGELOG.md) 写入正式发布日期，也**不打**版本 tag。
+  - 分支开发期：改动维护源后及时重建自包含技能（如 `python3 scripts/build_project_docs.py --write`）并运行 **L1**；**不提前**把 [CHANGELOG.md](../CHANGELOG.md) 写入正式发布日期，也**不打**版本 tag。
   - 准备合入 `main` 发版时：再按[更新与发版流程](releasing.md)升版本号、同步全部元数据并打不可变 `vX.Y.Z` tag。
-- **日常客户端零污染原则**：日常使用的客户端始终安装远端稳定版（GitHub `main`/tag 或已发布外部市场），**绝不**把日常配置或默认 profile 指向本地开发分支目录。
+- **正式版与开发版隔离原则**：日常环境若需保留正式版，始终从 GitHub 远端 `main`/tag 或已发布外部市场安装；本地分支调试统一走独立测试环境或 `-dev` 隔离包名，不覆写正式版配置。
 
 ## 2. AI 与人工执行边界
 
@@ -28,9 +29,11 @@
 
 | 层级 | 适用时机 | 验证内容 | 副作用 / 口径 |
 | --- | --- | --- | --- |
-| **L1 静态与契约** | 每次分支提交前必跑 | 技能自包含构建、catalog 与生成物同步、Codex 安装契约、Markdown 链接、DSH JS 语法与 `npm pack --dry-run`、Antigravity `agy plugin validate`、`git diff --check` | 零副作用；本机缺失可选 CLI 时记为 `SKIP`（不伪装为通过），发版前须在装有对应工具的终端补跑 |
-| **L2 隔离安装与发现** | 改动 manifest、增删技能、改入口路径、新增 harness 适配或发版前必跑 | 在隔离目录 / 测试 profile / 沙箱工作区安装本地分支包，核对插件可见、版本号一致、全部技能文件存在、无异常报错，测完清理或显式保留 | 触及本机客户端 CLI，严格隔离，不碰日常配置 |
-| **L3 最小会话冒烟** | 改动触发策略（如 `disable-model-invocation`）、技能路由或核心提示词时按需跑 | 在 `--keep` 保留的隔离环境里发起最小提示词，核对显式/隐式触发及核心边界 | 消耗少量模型额度，按需人工或授权执行 |
+| **L1 静态与契约** | 日常改完后必跑（约 2 秒） | 技能自包含构建、catalog 与生成物同步、Codex 安装契约、Markdown 链接、DSH JS 语法与 `npm pack --dry-run`、Antigravity `agy plugin validate`、`git diff --check` | 零副作用；本机缺失可选 CLI 时记为 `SKIP`（不伪装为通过），发版前须在装有对应工具的终端补跑 |
+| **L2 隔离安装与发现** | 按需 / 发版前兜底（改动 manifest、增删技能、改入口路径或新增 harness 适配时） | 在隔离目录 / `dev-web` 测试 profile / 沙箱工作区安装本地分支包，核对插件可见、版本号一致、全部技能文件存在、无异常报错，测完清理或显式保留 | 触及本机客户端 CLI，严格隔离，不碰日常配置 |
+| **L3 最小会话冒烟** | 改动触发策略（如 `disable-model-invocation`）、技能路由或核心提示词时按需跑 | 在 `--keep` 保留的隔离环境或自用 `-dev` 安装中发起最小提示词，核对显式/隐式触发及核心边界 | 日常 dogfooding 可替代大部分人工冒烟；自动化冒烟会消耗少量模型额度，按需授权执行 |
+
+> **桌面 UI 视觉验收边界**：DSH 的图标/中英文展示与 Antigravity 的图标/`suggestedPrompts` 卡片只在基线建立、图标或展示文案（`dsh/icon.svg`、`dsh/locale/`、`suggestedPrompts`、客户端大版本 UI 变化）改动时实机目视确认一次；日常只改 `sources/` 技能文案或规则时，可用 L1 校验替代重复视觉检查。
 
 ## 4. 一键本地测试助手（`scripts/local_test.py`）
 
@@ -46,10 +49,32 @@ python3 scripts/local_test.py l1
 # 3. 预览 L2 隔离命令（只打印，不执行任何客户端命令）
 python3 scripts/local_test.py l2 --target all --dry-run
 
-# 4. 执行单端或全端 L2 隔离试装（测完自动清理；加 --keep 保留现场供 L3 手动冒烟）
+# 4. 执行单端或全端 L2 隔离试装（测完自动清理；加 --keep 保留现场）
 python3 scripts/local_test.py l2 --target antigravity
 python3 scripts/local_test.py l2 --target codex --keep
+
+# 5. 在 DSH dev-web 测试 profile 或 Antigravity 沙箱保留开发版（--dev-label Dev 区分名称）
+python3 scripts/local_test.py l2 --target dsh --dsh-profile dev-web --dev-label Dev --keep
+python3 scripts/local_test.py l2 --target antigravity --sandbox-dir /tmp/agy-plugin-sandbox --dev-label Dev
 ```
+
+### 日常自用：自助安装／更新开发版（`dev-install` / `dev-remove`）
+
+在开发分支改完技能或代码后，可直接用一条命令把带 `-dev` 标识的最新开发版装进自用环境（不碰 `main`，也不覆盖正式版包名；默认拒绝在 `main`/`master` 执行）：
+
+```bash
+# 1. DSH 日常自用 profile（如 super-agent）：自动重建技能并打包安装/更新 @laxpud/<id>-dev
+python3 scripts/local_test.py dev-install --target dsh --dsh-profile super-agent --build
+
+# 2. Antigravity：自动重建、校验并安装/更新 <id>-dev（展示名带 (Dev)）
+python3 scripts/local_test.py dev-install --target antigravity --build
+
+# 3. 卸载开发版并清理持久化缓存
+python3 scripts/local_test.py dev-remove --target dsh --dsh-profile super-agent
+python3 scripts/local_test.py dev-remove --target antigravity
+```
+
+DSH 的 `--keep` 与 `dev-install` 会把带 UTC 时间戳的 `.tgz` 写入 `~/.local/share/agent-plugin-dev/dsh/<profile>/<dev-id>/` 并自动清理旧包：既避免 `/tmp` 重启清理导致 profile 断链，也绕开版本号不变（如保持 `0.1.0`）时包管理器缓存不刷新的问题。首次在某 DSH profile 安装 `-dev` 包后，需在 DSH Web 的 Plugins 面板启用一次；后续每次 `dev-install` 更新后重启/重载对应客户端即可生效。
 
 ### Fish 管理的 CLI 与 PATH 处理
 
@@ -62,7 +87,7 @@ python3 scripts/local_test.py l2 --target codex --keep
 
 ## 5. 四端本地隔离安装规范
 
-以下各端策略同时对应 `scripts/local_test.py l2 --target <name>` 的内部实现，也可脱离脚本手动执行：
+以下各端策略同时对应 `scripts/local_test.py l2 --target <name>` 的内部实现，也可脱离脚本手动执行；如需让测试安装的开发版与日常正式版明显区分（如显示 `Agent Docs Maintainer (Dev)` / `代理文档维护（开发版）` 与 `-dev` ID），统一追加 `--dev-label Dev`（仅改写临时 staged 副本，原仓库文件保持不变）：
 
 ### Codex
 
@@ -87,13 +112,15 @@ python3 scripts/local_test.py l2 --target codex --keep
 
 ### DSH（DeepSeek Harness）
 
-- **隔离机制**：仅允许使用专用测试 profile（默认 `--dsh-profile local-test`，或 `--dsh-profile dev`）。脚本默认**拒绝** `default`、`prod`、`production`、`main`、`web`、`headless` 等日常/保留名称，防止误操作生产环境。
-- **试装与核对**：
+- **隔离测试 profile**：L2 默认使用 `--dsh-profile dev-web`；若该 profile 尚未创建，脚本会自动执行 `dsh --profile dev-web --from-default-profile web --dump-config` 基于自带 `web` 模板初始化，确保包含完整 Web UI。脚本默认**拒绝** `default`、`prod`、`production`、`main`、`web`、`headless` 等保留名称。
+- **测试试装与启动查看**：
   ```bash
-  # 自动执行 npm pack --ignore-scripts 到临时目录并装入隔离 profile；加 --keep 便于打开 DSH 核对图标与中英文文案
-  python3 scripts/local_test.py l2 --target dsh --dsh-profile dev --keep
+  # 自动初始化 dev-web（如未建）并安装持久化 dev tarball
+  python3 scripts/local_test.py l2 --target dsh --dsh-profile dev-web --dev-label Dev --keep
+  # 启动测试 Web 界面（若已有日常 DSH 实例在运行，先用 dsh --profile dev-web --help 查端口参数错开端口）
+  dsh --profile dev-web
   # 验收完成后清理：
-  dsh plugin --profile dev remove <package-name>
+  python3 scripts/local_test.py dev-remove --target dsh --dsh-profile dev-web
   ```
 - **注意**：`dsh` 依赖 DSH Desktop 附带的 Node.js 运行时，需在正常本机用户终端中执行（受限沙箱下可能提示找不到 Node.js runtime）。
 
@@ -109,6 +136,7 @@ python3 scripts/local_test.py l2 --target codex --keep
     # 测完删除整个沙箱目录即可，~/.gemini/config/ 零改动：
     rm -rf /tmp/agy-plugin-sandbox
     ```
+- **查看桌面卡片、Logo 与 `suggestedPrompts`**：`Customizations → Installed` 只展示全局 `~/.gemini/config/plugins/` 中的插件（工作区 `.agents/plugins/` 仅在该工作区会话内生效）。需要目视核对 UI 卡片或自用开发版时，运行 `python3 scripts/local_test.py dev-install --target antigravity` 安装隔离的 `<plugin-id>-dev`；确认或不再使用时运行 `python3 scripts/local_test.py dev-remove --target antigravity` 卸载。
 
 ## 6. 复用到其他独立插件仓库
 

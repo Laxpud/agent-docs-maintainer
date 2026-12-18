@@ -8,5 +8,6 @@
 - [x] 本轮通过元数据同步、原有安装文件检查、Markdown 链接、JavaScript 语法与模块导入、SVG XML、npm 打包清单和 diff 空白检查；这些检查不证明 DSH 实际挂载。
 - [x] 已将六个显式专项技能收敛为单一 `project-docs` 入口（保留隐式 `project-docs-progress`），同步精修共享规范、更新文档并新增 [ADR 0002](docs/adr/0002-consolidate-explicit-doc-skills.md)，版本号调整为 `0.1.0`。
 - [x] 已新增 Antigravity 原生插件 manifest（`.antigravity-plugin/plugin.json`，由 `plugin-catalog.json` 统一生成，已通过 `agy plugin validate .` 校验；根目录仓库维护用 `AGENTS.md` 触发一条预期 warning），并建立[更新与发版流程](docs/releasing.md)与 [CHANGELOG](CHANGELOG.md)。
-- [x] 已建立可跨独立插件仓复用的[本地开发与隔离测试规则](docs/local-testing.md)与一键辅助脚本 [scripts/local_test.py](scripts/local_test.py)，并在 [AGENTS.md](AGENTS.md) 固化 `main` 分支修改拦截与 L1/L2 授权边界。
-- [ ] DSH 与 Antigravity 实际安装、挂载、显式／自动调用、卸载与图标渲染待授权验证；验证后择机打首个 `v0.1.0` tag 与 GitHub Release，本轮仅修改仓库，不切换当前 profile。
+- [x] 已建立可跨独立插件仓复用的[本地开发与隔离测试规则](docs/local-testing.md)与一键辅助脚本 [scripts/local_test.py](scripts/local_test.py)（含 `--dev-label`、DSH `dev-web` 与自助 `dev-install`/`dev-remove`），并在 [AGENTS.md](AGENTS.md) 固化 `main` 分支修改拦截与 L1/L2 授权边界。
+- [x] 已完成四端隔离 L2 安装/卸载、Codex 与 Claude Code 隔离只读 L3 冒烟，以及 Antigravity 与 DSH Web（`dev-web`）图标和展示文案目视确认。
+- [ ] 将 `feat/local-testing-rules` 合并回 `main` 后择机打首个 `v0.1.0` tag 与 GitHub Release。
