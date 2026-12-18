@@ -48,11 +48,12 @@ agy plugin install https://github.com/Laxpud/agent-docs-maintainer
 
 ## 维护
 
-从[文档入口](index.md)查看使用说明、设计和审查资料。发版流程见[更新与发版流程](releasing.md)，公开变更见 [CHANGELOG](../CHANGELOG.md)。
+从[文档入口](index.md)查看使用说明、设计和审查资料。本地开发与隔离测试见[本地开发与测试规则](local-testing.md)，发版流程见[更新与发版流程](releasing.md)，公开变更见 [CHANGELOG](../CHANGELOG.md)。
 
 plugin-catalog.json 是元数据维护入口；Codex／Claude／Antigravity manifest、独立调试 marketplace 和 DSH manifest、patch、locale、技能索引均由脚本生成，指向本仓库根目录。从仓库根目录运行检查：
 
 ~~~bash
+python3 scripts/local_test.py l1
 python3 scripts/build_project_docs.py
 python3 scripts/sync_plugin_metadata.py --write
 python3 scripts/sync_plugin_metadata.py

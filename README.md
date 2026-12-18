@@ -50,11 +50,12 @@ agy plugin install https://github.com/Laxpud/agent-docs-maintainer
 
 ## Maintenance
 
-See the [documentation index](docs/index.md) for usage, design, and review material. Release workflow: [docs/releasing.md](docs/releasing.md); public changes: [CHANGELOG.md](CHANGELOG.md).
+See the [documentation index](docs/index.md) for usage, design, and review material. Local development and isolated testing: [docs/local-testing.md](docs/local-testing.md); release workflow: [docs/releasing.md](docs/releasing.md); public changes: [CHANGELOG.md](CHANGELOG.md).
 
 plugin-catalog.json is the metadata source. Generated Codex/Claude/Antigravity manifests, local authoring marketplaces, and DSH manifest, patch, locales, and skill index point to this repository root. Run these commands from the repository root:
 
 ~~~bash
+python3 scripts/local_test.py l1
 python3 scripts/build_project_docs.py
 python3 scripts/sync_plugin_metadata.py --write
 python3 scripts/sync_plugin_metadata.py

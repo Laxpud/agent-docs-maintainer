@@ -4,7 +4,8 @@
 | --- | --- |
 | [README](../README.md) / [中文 README](README.cn.md) | 插件定位、技能清单与安装入口。 |
 | [使用说明](usage.md) | 两个文档技能的选择、最小进度和 plan/spec 保存方式。 |
-| [更新与发版流程](releasing.md) | 本地开发隔离、分支策略、Skill 版本号口径与发版 checklist。 |
+| [本地开发与测试规则](local-testing.md) | 通用独立插件仓分支开发纪律、L1/L2/L3 门禁与四端隔离试装方法。 |
+| [更新与发版流程](releasing.md) | Skill 版本号口径、重新起号说明与发版 checklist。 |
 | [变更记录](../CHANGELOG.md) | 面向用户的公开版本变更记录。 |
 | [迁移后待办](../MIGRATION.md) | 当前维护状态、客户端验证与剩余工作。 |
 | [七技能改造设计](design/project-docs-multi-skill.md) | 从 Vibekits 迁入的历史设计，状态按原记录保留。 |

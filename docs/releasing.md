@@ -4,16 +4,14 @@
 
 ## 1. 隔离日常使用与本地开发
 
-- **日常运行环境**：始终从 GitHub 远端稳定版（`main` 或指定 `vX.Y.Z` tag）或已验证的外部市场（如 Vibekits）安装，**不**把日常客户端直接指向本地开发工作区。
-- **本地开发与试跑**：
-  - 改动一律在特性分支（如 `feat/*`、`refactor/*`、`fix/*`）或独立 `git worktree` 上进行，不把半成品直接留在 `main`。
-  - 需要实机测试新 skill 时，在隔离的测试 profile / 测试环境中指向本地目录（例如 DSH 使用 `--profile dev`），验证通过后再合并。
+日常使用与本地开发隔离、特性分支/`git worktree` 纪律及四端隔离测试细则统一维护在[本地开发与隔离测试规则](local-testing.md)。本页聚焦版本策略与发版步骤。
 
 ## 2. 分支与版本策略
 
-- **`main` 始终保持可发布状态**：只有经过本地校验与实测的改动才合并进 `main`。
+- **`main` 始终保持可发布状态**：只有经过本地 L1/L2 校验的改动才合并进 `main`。
 - **每次对外更新必须升级 `version`**：客户端（如 Claude Code / Codex / Antigravity）常依据 `plugin.json` 中的 `version` 判断是否刷新缓存；修改 `sources/project-docs/` 后若希望客户端获取新版本，必须升版本号并同步生成物。
 - **不可变 Tag**：每个发版节点打 `vX.Y.Z` tag 并建 GitHub Release，确保每个版本号永久对应一份确定的 `skills/` 快照，随时可对比或回退。
+- **起号说明**：本仓库在双技能收敛（[ADR 0002](adr/0002-consolidate-explicit-doc-skills.md)）后有意以 `0.1.0` 重新起号；曾安装旧 7 技能版（如 `2.0.0`）的客户端不要依赖 SemVer 自动覆盖升级，需卸载旧版后再安装新版。
 
 ### Skill 仓库的 SemVer 口径
 
@@ -43,14 +41,10 @@
    ```
    （会自动更新 `plugin-catalog.json`、`.codex-plugin/plugin.json`、`.claude-plugin/plugin.json`、`.antigravity-plugin/plugin.json`、两端 marketplace、`package.json`、`cordis.patch.yml` 及 `dsh/` 生成物。）
 3. **更新 [CHANGELOG.md](../CHANGELOG.md)**：将 `Unreleased` 中的公开变更归入 `## [X.Y.Z] - YYYY-MM-DD`。
-4. **运行全量校验**（环境装有对应工具时）：
+4. **运行全量 L1 校验与受影响端 L2 隔离安装**（细则见[本地开发与隔离测试规则](local-testing.md)）：
    ```bash
-   python3 scripts/build_project_docs.py
-   python3 scripts/sync_plugin_metadata.py
-   python3 scripts/check_codex_install.py --all
-   python3 scripts/check_markdown_links.py
-   node --check dsh/index.js
-   npm pack --dry-run --ignore-scripts
-   agy plugin validate .
+   python3 scripts/local_test.py l1 --strict-tools
+   # 若改动涉及 manifest / 技能增删 / 入口或新端适配，按需对受影响端补跑 L2：
+   # python3 scripts/local_test.py l2 --target all
    ```
 5. **合并、打 Tag 并发布**：合并至 `main`，推送 `main` 与 `git tag vX.Y.Z && git push origin vX.Y.Z`，按需创建 GitHub Release。
