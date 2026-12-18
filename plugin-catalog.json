@@ -49,7 +49,7 @@
       "platforms": {
         "dsh": {
           "packageName": "@laxpud/agent-docs-maintainer",
-          "engine": ">=0.2.1-rc.2 <0.3.0",
+          "engine": "*",
           "title": "Agent Docs Maintainer",
           "description": "Two self-contained documentation skills; only project progress permits implicit invocation.",
           "titleZh": "代理文档维护",
