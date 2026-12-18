@@ -46,6 +46,12 @@ Antigravity, in a terminal:
 agy plugin install https://github.com/Laxpud/agent-docs-maintainer
 ~~~
 
+Or install the standalone skills directly with `npx skills`:
+
+~~~bash
+npx skills add Laxpud/agent-docs-maintainer
+~~~
+
 ## Next Steps
 
 After enabling the plugin, start a new session:

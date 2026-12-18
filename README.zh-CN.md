@@ -46,6 +46,12 @@ dsh plugin --profile <profile> add github:Laxpud/agent-docs-maintainer
 agy plugin install https://github.com/Laxpud/agent-docs-maintainer
 ~~~
 
+也可以通过 `npx skills` 直接安装独立技能：
+
+~~~bash
+npx skills add Laxpud/agent-docs-maintainer
+~~~
+
 ## 接下来怎么用
 
 安装并启用插件后，新开会话即可使用：

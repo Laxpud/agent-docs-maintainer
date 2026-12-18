@@ -2,23 +2,13 @@
 
 ## 已完成里程碑
 
+- [外部市场发布与分发验证][m3]
 - [v0.1.0 基线发布][m2]
 - [独立建仓、四端适配与双技能收敛][m1]
 
 ## 当前里程碑
 
 当前无进行中的里程碑，入口见 [TODO][current]。
-
-## 后续里程碑
-
-### 外部市场发布与分发验证
-
-目标：验证外部市场引用与独立分发链路在正式版本上的可用性。
-完成条件：Vibekits 外部市场完成 `v0.1.0` 快照回填，日常安装更新与 `npx skills` 独立分发路径分别完成验证。
-
-- [ ] 回填 Vibekits 外部市场快照并验证正式版本安装与更新
-- [ ] 验证 `npx skills` 独立 Skill 分发路径
-- [ ] 核对并同步本里程碑影响的项目文档
 
 ## Backlog
 
@@ -29,6 +19,7 @@
 初步思路：准备 6～8 个最小 Fixture 仓库与检查清单，用于关键改版前后抽检。
 待决问题：评测集放在不参与打包的开发目录，还是仅维护手工验收剧本？
 
+[m3]: archive/milestone-2026-12-18-21-40-external-marketplace-and-distribution.md
 [m2]: archive/milestone-2026-12-18-21-15-v0.1.0-release.md
 [m1]: archive/milestone-2026-12-18-21-05-standalone-repo-and-dual-skill.md
 [current]: ../TODO.md
