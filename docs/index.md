@@ -1,16 +1,27 @@
 # 文档入口
 
+## 活动文档
+
 | 材料 | 用途 |
 | --- | --- |
-| [README](../README.md) / [中文 README](README.cn.md) | 插件定位、技能清单与安装入口。 |
-| [使用说明](usage.md) | 两个文档技能的选择、最小进度和 plan/spec 保存方式。 |
-| [本地开发与测试规则](local-testing.md) | 通用独立插件仓分支开发纪律、L1/L2/L3 门禁与四端隔离试装方法。 |
+| [README](../README.md) / [中文 README](../README.zh-CN.md) | 插件定位、技能清单与四端安装入口。 |
+| [使用说明](usage.md) | 两项文档技能的调用方式、最小进度与 plan/spec 保存约定。 |
+| [当前工作](../TODO.md) | 当前里程碑的目标、完成条件与待办任务。 |
+| [路线图](roadmap.md) | 已完成里程碑链接、后续里程碑与 Backlog。 |
+| [架构与维护说明](tech/architecture.md) | 维护源到四端产物的构建链路、源码映射与静态检查命令。 |
+| [本地开发与测试规则](local-testing.md) | 分支开发纪律、L1/L2/L3 门禁与四端隔离试装方法。 |
 | [更新与发版流程](releasing.md) | Skill 版本号口径、重新起号说明与发版 checklist。 |
 | [变更记录](../CHANGELOG.md) | 面向用户的公开版本变更记录。 |
-| [迁移后待办](../MIGRATION.md) | 当前维护状态、客户端验证与剩余工作。 |
-| [七技能改造设计](design/project-docs-multi-skill.md) | 从 Vibekits 迁入的历史设计，状态按原记录保留。 |
-| [ADR 0001](adr/0001-split-project-docs-by-user-intent.md) | 按用户意图拆分技能的历史决定（已被 ADR 0002 替代）。 |
-| [ADR 0002](adr/0002-consolidate-explicit-doc-skills.md) | 将六个显式专项技能收敛为单一 `project-docs` 入口。 |
-| [2026-09-24 审查](reviews/2026-09-24-project-docs.md) | 历史问题与建议；不作为新的执行规则。 |
 
-技能维护源与生成命令见 README；共享规范位于 sources/project-docs/references/。
+## 决策与历史归档
+
+| 材料 | 说明 |
+| --- | --- |
+| [ADR 0002](adr/0002-consolidate-explicit-doc-skills.md) | 将六个显式专项技能收敛为单一 `project-docs` 入口（当前生效）。 |
+| [ADR 0001](adr/0001-split-project-docs-by-user-intent.md) | 按用户意图拆分技能的历史决定（已被 ADR 0002 替代）。 |
+| [已完成里程碑：独立建仓与双技能收敛](archive/milestone-2026-12-18-21-05-standalone-repo-and-dual-skill.md) | 归档自原 `MIGRATION.md` 的已完成记录。 |
+| [2026-12-08 改进规划](archive/plan-2026-12-08-17-19.md) | 阶段 1–4 技能精简与工程化改造规划归档（原 P4-3 已转入路线图 Backlog）。 |
+| [历史七技能改造设计](archive/spec-2026-09-26-00-00-project-docs-multi-skill.md) | 从 Vibekits 迁入的历史设计原文（已被 ADR 0002 替代）。 |
+| [2026-09-24 审查记录](archive/review-2026-09-24-00-00-project-docs.md) | 历史指令审查问题与建议原文；不作为当前执行规则。 |
+
+技能维护源位于 `sources/project-docs/`，构建、同步与静态检查命令见[架构与维护说明](tech/architecture.md)。

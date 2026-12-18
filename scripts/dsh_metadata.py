@@ -88,7 +88,7 @@ def generated_dsh_files(root: Path, catalog: PluginCatalog, plugin: PluginSpec) 
             "./icon": "./dsh/icon.svg",
         },
         "files": [
-            "dsh/", "cordis.patch.yml", "skills/", "docs/", "MIGRATION.md",
+            "dsh/", "cordis.patch.yml", "skills/", "docs/", "README.zh-CN.md",
             "!**/__pycache__/**", "!**/*.pyc",
         ],
         "dsh": {"bundle": {"patch": "./cordis.patch.yml"}},

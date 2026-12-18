@@ -4,7 +4,7 @@
 
 ## 中英文章节对照
 
-| 英文根页（`README.md`） | 中文正式页（`README.cn.md`） | 职责 |
+| 英文根页（`README.md`） | 中文正式页（`README.zh-CN.md`） | 职责 |
 | --- | --- | --- |
 | `What It Does` | `适合做什么` | 真实能力、典型用途与必要限制 |
 | `Prerequisites` | `环境准备` | 推荐路径所需工具和条件 |
@@ -19,7 +19,7 @@
 
 <!-- 可选：多语言切换；当前语言加粗，单语省略整块 -->
 <div align="right">
-  <strong>English</strong> | <a href="README.cn.md">简体中文</a>
+  <strong>English</strong> | <a href="README.zh-CN.md">简体中文</a>
 </div>
 
 <div align="center">
@@ -80,7 +80,7 @@
 [tech]: docs/tech/index.md
 ```
 
-根目录中文页（`README.cn.md`）语言切换块：
+根目录中文页（`README.zh-CN.md`）语言切换块：
 
 ```html
 <div align="right">
@@ -88,4 +88,4 @@
 </div>
 ```
 
-若中文页沿用既有子目录（如 `docs/README.cn.md`），按所在目录调整相对路径，图片 `alt` 与页面语言一致。徽章只在顶部展示。
+根目录中文页（`README.zh-CN.md`）与英文页共享同一套相对路径，图片 `alt` 与页面语言一致；仅在项目明确约定使用子目录译文路径时，按所在目录调整相对路径。徽章只在顶部展示。

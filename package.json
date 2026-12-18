@@ -43,7 +43,7 @@
     "cordis.patch.yml",
     "skills/",
     "docs/",
-    "MIGRATION.md",
+    "README.zh-CN.md",
     "!**/__pycache__/**",
     "!**/*.pyc"
   ],

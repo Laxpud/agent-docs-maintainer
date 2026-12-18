@@ -360,7 +360,7 @@ def audit_orphans(root: Path, all_md_files: list[Path], graph: dict[Path, set[Pa
         # 根级 Markdown、固定导航入口、技能入口与指导文件均视为合法入口。
         if len(rel.parts) == 1:
             seeds.add(resolved)
-        elif rel.as_posix() in {"docs/index.md", "docs/README.md", "docs/README.cn.md", "docs/roadmap.md"}:
+        elif rel.as_posix() in {"docs/index.md", "docs/README.md", "docs/README.cn.md", "docs/README.zh-CN.md", "docs/roadmap.md"}:
             seeds.add(resolved)
         elif rel.name in {"AGENTS.md", "CLAUDE.md", "SKILL.md"}:
             seeds.add(resolved)

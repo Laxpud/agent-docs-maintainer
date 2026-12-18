@@ -1,6 +1,6 @@
-# Agent Docs Maintainer
+**English** | [简体中文](README.zh-CN.md)
 
-[简体中文](docs/README.cn.md)
+# Agent Docs Maintainer
 
 Minimal project progress and plan/spec storage, with shared document rules and a zero-dependency audit script for explicit README, usage/reference, changelog, planning, architecture, guidance, and organization workflows.
 
@@ -8,10 +8,8 @@ This repository maintains the standalone plugin `agent-docs-maintainer` for Code
 
 ## Skills
 
-- [project-docs](skills/project-docs/SKILL.md)
-- [project-docs-progress](skills/project-docs-progress/SKILL.md)
-
-Edit sources/project-docs/ and run python3 scripts/build_project_docs.py --write. Root skills/ is generated; each installed skill includes its own referenced guides and scripts.
+- [project-docs](skills/project-docs/SKILL.md): Explicit-only entry point for initializing, reorganizing, reviewing, or maintaining project documentation, with a bundled `audit_docs.py` check script.
+- [project-docs-progress](skills/project-docs-progress/SKILL.md): Lightweight skill (allows implicit invocation) for continuing authorized tasks, keeping minimal `TODO.md` progress, and saving or archiving plan/spec files.
 
 ## Installation
 
@@ -48,23 +46,25 @@ Antigravity, in a terminal:
 agy plugin install https://github.com/Laxpud/agent-docs-maintainer
 ~~~
 
-## Maintenance
+## Next Steps
 
-See the [documentation index](docs/index.md) for usage, design, and review material. Local development and isolated testing: [docs/local-testing.md](docs/local-testing.md); release workflow: [docs/releasing.md](docs/releasing.md); public changes: [CHANGELOG.md](CHANGELOG.md).
+After enabling the plugin, start a new session:
 
-plugin-catalog.json is the metadata source. Generated Codex/Claude/Antigravity manifests, local authoring marketplaces, and DSH manifest, patch, locales, and skill index point to this repository root. Run these commands from the repository root:
+- Ask the agent to continue tasks in `TODO.md` or save a discussed plan/spec; `project-docs-progress` can participate automatically or be invoked explicitly.
+- Invoke `project-docs` explicitly when you want to initialize, reorganize, review, or update specific documentation (for example, in Codex: `$agent-docs-maintainer:project-docs`).
 
-~~~bash
-python3 scripts/local_test.py l1
-python3 scripts/build_project_docs.py
-python3 scripts/sync_plugin_metadata.py --write
-python3 scripts/sync_plugin_metadata.py
-python3 scripts/check_codex_install.py --all
-python3 scripts/check_markdown_links.py
-node --check dsh/index.js
-npm pack --dry-run --ignore-scripts
-agy plugin validate .
-~~~
+For task-oriented prompts, plan/spec naming rules, and troubleshooting, see the [usage guide](docs/usage.md).
+
+## Documentation
+
+- [Usage guide](docs/usage.md)
+- [Documentation index](docs/index.md)
+- [Current work](TODO.md) · [Roadmap](docs/roadmap.md)
+- [Changelog](CHANGELOG.md)
+
+## Contributing
+
+Issues, real-world usage feedback, and pull requests are welcome. For repository architecture, build/sync commands, and verification workflows, see [architecture & maintenance](docs/tech/architecture.md), [local development & isolated testing](docs/local-testing.md), and the [release workflow](docs/releasing.md).
 
 ## License
 

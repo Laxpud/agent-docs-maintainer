@@ -24,7 +24,7 @@ from scripts.plugin_catalog import (
 )
 
 
-README_PATHS = (Path("README.md"), Path("docs/README.cn.md"))
+README_PATHS = (Path("README.md"), Path("README.zh-CN.md"))
 
 
 class SmokeTestError(RuntimeError):
