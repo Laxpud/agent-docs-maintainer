@@ -8,7 +8,7 @@
 
 ## 2. 分支与版本策略
 
-- **`main` 始终保持可发布状态**：只有经过本地 L1/L2 校验的改动才合并进 `main`。
+- **`main` 始终保持可发布状态**：日常开发与自用验证在 `dev` 分支进行（大改动按需从 `dev` 切特性分支），只有经过本地 L1/L2 校验的改动才合并进 `main`。
 - **每次对外更新必须升级 `version`**：客户端（如 Claude Code / Codex / Antigravity）常依据 `plugin.json` 中的 `version` 判断是否刷新缓存；修改 `sources/project-docs/` 后若希望客户端获取新版本，必须升版本号并同步生成物。
 - **不可变 Tag**：每个发版节点打 `vX.Y.Z` tag 并建 GitHub Release，确保每个版本号永久对应一份确定的 `skills/` 快照，随时可对比或回退。
 - **起号说明**：本仓库在双技能收敛（[ADR 0002](adr/0002-consolidate-explicit-doc-skills.md)）后有意以 `0.1.0` 重新起号；曾安装旧 7 技能版（如 `2.0.0`）的客户端不要依赖 SemVer 自动覆盖升级，需卸载旧版后再安装新版。
@@ -25,14 +25,14 @@
 
 | Harness / 分发入口 | 日常稳定使用 | 本地开发验证 |
 | --- | --- | --- |
-| **Codex / Claude Code** | 安装远端 `main`；发版升 `version` 后触发更新 | 在分支上运行检查并在隔离会话验证 |
+| **Codex / Claude Code** | 安装远端 `main`；发版升 `version` 后触发更新 | 在 `dev` 分支运行检查、用 `dev-install` 自用（勿与正式版同时启用）或在隔离会话验证 |
 | **Antigravity** | 安装远端稳定版（仓库自带 `.antigravity-plugin/plugin.json`） | `agy plugin validate .`（根 `AGENTS.md` 有 1 条预期 warning），隔离挂载或 `dev-install` 见[本地开发与隔离测试规则](local-testing.md) |
 | **DSH** | 生产 profile 安装远端稳定版（可加 `#vX.Y.Z` 锁 tag） | `--profile dev-web` 试装验收，或用 `dev-install`（`-dev` 包名）装入自用 profile（见[本地开发与隔离测试规则](local-testing.md)） |
 | **外部市场（如 Vibekits）** | 引用稳定 `main` 或固定 tag | 不引用开发分支 |
 
 ## 4. 发版 Checklist
 
-在准备把分支合并到 `main` 并发布 `X.Y.Z` 时按顺序执行：
+在准备把 `dev` 分支合并到 `main` 并发布 `X.Y.Z` 时按顺序执行：
 
 1. **重建自包含技能**：若改动了 `sources/project-docs/`，运行 `python3 scripts/build_project_docs.py --write`。
 2. **升级版本并同步全部元数据**：
@@ -47,4 +47,4 @@
    # 若改动涉及 manifest / 技能增删 / 入口或新端适配，按需对受影响端补跑 L2：
    # python3 scripts/local_test.py l2 --target all
    ```
-5. **合并、打 Tag 并发布**：合并至 `main`，推送 `main` 与 `git tag vX.Y.Z && git push origin vX.Y.Z`，按需创建 GitHub Release。
+5. **合并、打 Tag 并同步回 `dev`**：将 `dev` 合并至 `main`，推送 `main` 与 `git tag vX.Y.Z && git push origin vX.Y.Z`，按需创建 GitHub Release；最后切回 `dev` 同步 `main` 的发版提交（如 `git checkout dev && git merge --ff-only main` 或常规 merge），保持双分支基线对齐。

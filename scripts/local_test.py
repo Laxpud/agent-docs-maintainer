@@ -189,8 +189,179 @@ def dsh_home_dir() -> Path:
     return Path(os.environ.get("DSH_HOME") or (Path.home() / ".dsh"))
 
 
+def dev_store_root() -> Path:
+    return Path.home() / ".local/share/agent-plugin-dev"
+
+
 def dev_tarball_store(profile: str, plugin_id: str) -> Path:
-    return Path.home() / ".local/share/agent-plugin-dev/dsh" / profile / plugin_id
+    return dev_store_root() / "dsh" / profile / plugin_id
+
+
+def dev_marketplace_store(harness: str, dev_marketplace_id: str) -> Path:
+    return dev_store_root() / harness / dev_marketplace_id
+
+
+def format_skill_names(target: PluginTarget) -> str:
+    if not target.skills:
+        return "same skills"
+    return ", ".join(s.skill_id for s in target.skills)
+
+
+def stage_persistent_dev_repo(
+    source_root: Path,
+    dest_dir: Path,
+    target: PluginTarget,
+    label: str,
+) -> tuple[Path, PluginTarget]:
+    """原子替换持久化开发版仓库副本，供 Codex / Claude Code 本地 marketplace 使用。"""
+
+    dest_dir.parent.mkdir(parents=True, exist_ok=True)
+    staging_parent = Path(tempfile.mkdtemp(prefix=f".{dest_dir.name}-stage-", dir=dest_dir.parent))
+    staged_root = staging_parent / "repo"
+    try:
+        _, staged_target = stage_dev_copy(source_root, staged_root, target, label)
+        if dest_dir.exists() or dest_dir.is_symlink():
+            shutil.rmtree(dest_dir)
+        shutil.move(str(staged_root), str(dest_dir))
+    finally:
+        shutil.rmtree(staging_parent, ignore_errors=True)
+
+    rel_dir = target.directory.resolve().relative_to(source_root.resolve())
+    final_plugin_dir = (dest_dir / rel_dir).resolve()
+    final_target = PluginTarget(
+        plugin_id=staged_target.plugin_id,
+        directory=final_plugin_dir,
+        version=staged_target.version,
+        marketplace_id=staged_target.marketplace_id,
+        skills=staged_target.skills,
+        has_codex=staged_target.has_codex,
+        has_claude=staged_target.has_claude,
+        has_dsh=staged_target.has_dsh,
+        has_antigravity=staged_target.has_antigravity,
+        dsh_package_name=staged_target.dsh_package_name,
+    )
+    return dest_dir, final_target
+
+
+def codex_list_marketplaces(
+    codex_bin: str,
+    *,
+    cwd: Path,
+    env: dict[str, str],
+) -> list[dict[str, Any]]:
+    proc = run_cmd(
+        [codex_bin, "plugin", "marketplace", "list", "--json"],
+        cwd=cwd,
+        env=env,
+        timeout=20,
+    )
+    if proc.returncode != 0:
+        return []
+    try:
+        payload = json.loads(proc.stdout)
+    except json.JSONDecodeError:
+        return []
+    items = payload.get("marketplaces") if isinstance(payload, dict) else payload
+    if not isinstance(items, list):
+        return []
+    return [item for item in items if isinstance(item, dict)]
+
+
+def codex_list_installed_in_marketplace(
+    codex_bin: str,
+    marketplace_name: str,
+    *,
+    cwd: Path,
+    env: dict[str, str],
+    timeout: int = 20,
+) -> list[dict[str, Any]]:
+    try:
+        proc = run_cmd(
+            [codex_bin, "plugin", "list", "--marketplace", marketplace_name, "--json"],
+            cwd=cwd,
+            env=env,
+            timeout=timeout,
+        )
+    except subprocess.TimeoutExpired:
+        return []
+    if proc.returncode != 0:
+        return []
+    try:
+        payload = json.loads(proc.stdout)
+    except json.JSONDecodeError:
+        return []
+    items = payload.get("installed") if isinstance(payload, dict) else None
+    if not isinstance(items, list):
+        return []
+    return [item for item in items if isinstance(item, dict)]
+
+
+def codex_find_enabled_formal_plugins(
+    codex_bin: str,
+    target: PluginTarget,
+    dev_marketplace_id: str,
+    *,
+    cwd: Path,
+    env: dict[str, str],
+) -> list[str]:
+    """检查 Codex 非远端托管 curated 市场中是否同时启用了同名正式版插件。"""
+
+    conflicts: list[str] = []
+    for mp in codex_list_marketplaces(codex_bin, cwd=cwd, env=env):
+        mp_name = mp.get("name")
+        if not isinstance(mp_name, str) or mp_name == dev_marketplace_id:
+            continue
+        # 跳过无 marketplaceSource 的 curated 远端目录，避免联网卡顿。
+        if not isinstance(mp.get("marketplaceSource"), dict):
+            continue
+        for item in codex_list_installed_in_marketplace(
+            codex_bin, mp_name, cwd=cwd, env=env, timeout=15
+        ):
+            plugin_id = str(item.get("pluginId", ""))
+            name = item.get("name")
+            if (name == target.plugin_id or plugin_id.startswith(f"{target.plugin_id}@")) and item.get(
+                "enabled", True
+            ):
+                conflicts.append(plugin_id or f"{target.plugin_id}@{mp_name}")
+    return conflicts
+
+
+def claude_list_installed(
+    claude_bin: str,
+    *,
+    cwd: Path,
+    env: dict[str, str],
+) -> list[dict[str, Any]]:
+    proc = run_cmd([claude_bin, "plugin", "list", "--json"], cwd=cwd, env=env, timeout=30)
+    if proc.returncode != 0:
+        return []
+    try:
+        payload = json.loads(proc.stdout)
+    except json.JSONDecodeError:
+        return []
+    items = payload.get("installed") if isinstance(payload, dict) else payload
+    if not isinstance(items, list):
+        return []
+    return [item for item in items if isinstance(item, dict)]
+
+
+def claude_list_marketplaces(
+    claude_bin: str,
+    *,
+    cwd: Path,
+    env: dict[str, str],
+) -> list[dict[str, Any]]:
+    proc = run_cmd([claude_bin, "plugin", "marketplace", "list", "--json"], cwd=cwd, env=env, timeout=30)
+    if proc.returncode != 0:
+        return []
+    try:
+        payload = json.loads(proc.stdout)
+    except json.JSONDecodeError:
+        return []
+    items = payload.get("marketplaces") if isinstance(payload, dict) else payload
+    if not isinstance(items, list):
+        return []
+    return [item for item in items if isinstance(item, dict)]
 
 
 def ensure_dsh_web_profile(
@@ -638,7 +809,7 @@ def cmd_doctor(args: argparse.Namespace, root: Path, resolver: ToolResolver) -> 
     print(f"Repository : {root}")
     print(f"Git branch : {branch} ({'clean' if is_clean else 'dirty'})")
     if branch in RESERVED_BRANCHES:
-        print("WARNING    : Currently on protected release branch; cut a feature branch before editing.")
+        print("WARNING    : Currently on protected release branch; switch to 'dev' or a feature branch before editing.")
     print("Plugins    :")
     for t in targets:
         platforms = [
@@ -678,10 +849,10 @@ def cmd_l1(args: argparse.Namespace, root: Path, resolver: ToolResolver) -> int:
     if branch in RESERVED_BRANCHES:
         if args.require_feature_branch:
             outcomes.append(
-                CheckOutcome("branch-guard", "FAIL", f"on protected branch '{branch}'; switch to a feature branch")
+                CheckOutcome("branch-guard", "FAIL", f"on protected branch '{branch}'; switch to 'dev' or a feature branch")
             )
         else:
-            print(f"WARN [branch-guard]: currently on '{branch}' (feature branch recommended for development)")
+            print(f"WARN [branch-guard]: currently on '{branch}' ('dev' or feature branch recommended for development)")
 
     # 1. 仓库自带的 Python 构建/元数据/契约/链接检查（按存在性自动发现）。
     python_checks: list[tuple[str, Path, list[str]]] = [
@@ -796,7 +967,8 @@ def run_l2_codex(
         return CheckOutcome(name, "SKIP", "Codex marketplace/manifest not configured")
 
     codex_bin = resolver.resolve("codex")
-    preview_id = f"{target.plugin_id}-dev@{target.marketplace_id}-dev" if dev_label else target.qualified_id
+    preview_marketplace = f"{target.marketplace_id}-dev" if dev_label else target.marketplace_id
+    preview_id = f"{target.plugin_id}-dev@{preview_marketplace}" if dev_label else target.qualified_id
     if dry_run:
         display_bin = codex_bin or "codex"
         print(f"[DRY-RUN] {name}")
@@ -805,7 +977,7 @@ def run_l2_codex(
             print(f"  # Stage temporary dev copy ({dev_label}) -> {preview_id}")
         print(f"  {display_bin} plugin marketplace add {'<staged-repo>' if dev_label else root} --json")
         print(f"  {display_bin} plugin add {preview_id} --json")
-        print(f"  {display_bin} plugin list --json")
+        print(f"  {display_bin} plugin list --marketplace {preview_marketplace} --json")
         if not keep:
             print(f"  {display_bin} plugin remove {preview_id} --json && rm -rf \"$CODEX_HOME\"")
         return CheckOutcome(name, "PASS", "dry-run preview printed")
@@ -829,7 +1001,11 @@ def run_l2_codex(
         if install.returncode != 0:
             return CheckOutcome(name, "FAIL", f"plugin add failed: {summarize_output(install)}")
 
-        listed = run_cmd([codex_bin, "plugin", "list", "--json"], cwd=active_root, env=env)
+        listed = run_cmd(
+            [codex_bin, "plugin", "list", "--marketplace", active_target.marketplace_id, "--json"],
+            cwd=active_root,
+            env=env,
+        )
         if listed.returncode != 0:
             return CheckOutcome(name, "FAIL", f"plugin list failed: {summarize_output(listed)}")
 
@@ -913,7 +1089,7 @@ def run_l2_claude(
             print(f"  # Stage temporary dev copy ({dev_label}) -> {preview_qualified}")
         print(f"  {display_bin} plugin marketplace add {'<staged-repo>' if dev_label else root}")
         print(f"  {display_bin} plugin install {preview_qualified} --scope user")
-        print(f"  {display_bin} plugin list --json")
+        print(f"  {display_bin} plugin list --marketplace {preview_marketplace} --json")
         if not keep:
             print(f"  {display_bin} plugin uninstall {preview_plugin} --scope user && rm -rf \"$CLAUDE_CONFIG_DIR\"")
         return CheckOutcome(name, "PASS", "dry-run preview printed")
@@ -1246,10 +1422,10 @@ def cmd_l2(args: argparse.Namespace, root: Path, resolver: ToolResolver) -> int:
     if branch in RESERVED_BRANCHES:
         if args.require_feature_branch:
             outcomes.append(
-                CheckOutcome("branch-guard", "FAIL", f"on protected branch '{branch}'; switch to a feature branch")
+                CheckOutcome("branch-guard", "FAIL", f"on protected branch '{branch}'; switch to 'dev' or a feature branch")
             )
             return print_summary(outcomes, strict_tools=args.strict_tools)
-        print(f"WARN [branch-guard]: currently on '{branch}' (feature branch recommended for local testing)")
+        print(f"WARN [branch-guard]: currently on '{branch}' ('dev' or feature branch recommended for local testing)")
 
     selected_harnesses = (
         ("codex", "claude", "dsh", "antigravity")
@@ -1336,7 +1512,7 @@ def cmd_dev_install(args: argparse.Namespace, root: Path, resolver: ToolResolver
     if branch in RESERVED_BRANCHES and not args.allow_main:
         print(
             f"FAIL: refusing dev-install from protected branch '{branch}' "
-            "(switch to a dev branch or pass --allow-main)",
+            "(switch to 'dev' or a feature branch, or pass --allow-main)",
             file=sys.stderr,
         )
         return 1
@@ -1355,14 +1531,229 @@ def cmd_dev_install(args: argparse.Namespace, root: Path, resolver: ToolResolver
             return print_summary([build_err], strict_tools=False)
 
     for target in targets:
-        if args.target == "dsh":
+        dev_id = f"{target.plugin_id}-dev"
+        dev_mp = f"{target.marketplace_id}-dev"
+        dev_qualified = f"{dev_id}@{dev_mp}"
+
+        if args.target == "codex":
+            name = f"dev-install-codex:{target.plugin_id}"
+            if not target.has_codex or not (root / ".agents/plugins/marketplace.json").is_file():
+                outcomes.append(CheckOutcome(name, "SKIP", "Codex marketplace/manifest not configured"))
+                continue
+            codex_bin = resolver.resolve("codex")
+            store_dir = dev_marketplace_store("codex", dev_mp)
+            if args.dry_run:
+                print(f"[DRY-RUN] {name}")
+                if args.build:
+                    print("  # Rebuild skills & generated metadata (--write)")
+                print(f"  # Stage persistent dev copy ({label}) -> {store_dir}")
+                print(f"  {codex_bin or 'codex'} plugin remove {dev_qualified} --json  # if already installed")
+                print(f"  {codex_bin or 'codex'} plugin marketplace remove {dev_mp} --json  # if already registered")
+                print(f"  {codex_bin or 'codex'} plugin marketplace add {store_dir} --json")
+                print(f"  {codex_bin or 'codex'} plugin add {dev_qualified} --json")
+                print(f"  {codex_bin or 'codex'} plugin list --marketplace {dev_mp} --json")
+                outcomes.append(CheckOutcome(name, "PASS", f"dry-run preview printed ({dev_qualified})"))
+                continue
+            if not codex_bin:
+                outcomes.append(CheckOutcome(name, "FAIL", "codex not found in PATH (run in fish or set CODEX_BIN)"))
+                continue
+
+            env = resolver.env()
+            existing_mps = codex_list_marketplaces(codex_bin, cwd=root, env=env)
+            if any(mp.get("name") == dev_mp for mp in existing_mps):
+                installed_dev = codex_list_installed_in_marketplace(codex_bin, dev_mp, cwd=root, env=env)
+                if any(item.get("pluginId") == dev_qualified for item in installed_dev):
+                    rem_plugin = run_cmd(
+                        [codex_bin, "plugin", "remove", dev_qualified, "--json"],
+                        cwd=root,
+                        env=env,
+                    )
+                    if rem_plugin.returncode != 0:
+                        outcomes.append(
+                            CheckOutcome(name, "FAIL", f"remove prior dev plugin failed: {summarize_output(rem_plugin)}")
+                        )
+                        continue
+                rem_mp = run_cmd(
+                    [codex_bin, "plugin", "marketplace", "remove", dev_mp, "--json"],
+                    cwd=root,
+                    env=env,
+                )
+                if rem_mp.returncode != 0:
+                    outcomes.append(
+                        CheckOutcome(name, "FAIL", f"remove prior dev marketplace failed: {summarize_output(rem_mp)}")
+                    )
+                    continue
+
+            staged_root, active_target = stage_persistent_dev_repo(root, store_dir, target, label)
+            add_mp = run_cmd(
+                [codex_bin, "plugin", "marketplace", "add", str(staged_root), "--json"],
+                cwd=staged_root,
+                env=env,
+            )
+            if add_mp.returncode != 0:
+                outcomes.append(CheckOutcome(name, "FAIL", f"marketplace add failed: {summarize_output(add_mp)}"))
+                continue
+
+            install = run_cmd(
+                [codex_bin, "plugin", "add", active_target.qualified_id, "--json"],
+                cwd=staged_root,
+                env=env,
+            )
+            if install.returncode != 0:
+                outcomes.append(CheckOutcome(name, "FAIL", f"plugin add failed: {summarize_output(install)}"))
+                continue
+
+            installed_entries = codex_list_installed_in_marketplace(
+                codex_bin, active_target.marketplace_id, cwd=staged_root, env=env
+            )
+            matches = [item for item in installed_entries if item.get("pluginId") == active_target.qualified_id]
+            if len(matches) != 1:
+                outcomes.append(
+                    CheckOutcome(
+                        name,
+                        "FAIL",
+                        f"expected 1 installed entry for {active_target.qualified_id}, found {len(matches)}",
+                    )
+                )
+                continue
+            source = matches[0].get("source") if isinstance(matches[0].get("source"), dict) else {}
+            install_path_raw = source.get("path")
+            if isinstance(install_path_raw, str):
+                missing = verify_installed_skills(Path(install_path_raw), active_target)
+                if missing:
+                    outcomes.append(CheckOutcome(name, "FAIL", f"missing installed skill(s): {', '.join(missing)}"))
+                    continue
+
+            conflicts = codex_find_enabled_formal_plugins(codex_bin, target, dev_mp, cwd=root, env=env)
+            if conflicts:
+                print(
+                    f"  [WARN] Formal plugin(s) also enabled in Codex ({', '.join(conflicts)}); "
+                    f"both expose the same skill(s) ({format_skill_names(target)}). "
+                    "Disable or remove the formal plugin to avoid duplicate skills."
+                )
+            outcomes.append(
+                CheckOutcome(
+                    name,
+                    "PASS",
+                    f"installed/updated {active_target.qualified_id} in Codex ({staged_root})",
+                )
+            )
+        elif args.target == "claude":
+            name = f"dev-install-claude:{target.plugin_id}"
+            if not target.has_claude or not (root / ".claude-plugin/marketplace.json").is_file():
+                outcomes.append(CheckOutcome(name, "SKIP", "Claude marketplace/manifest not configured"))
+                continue
+            claude_bin = resolver.resolve("claude")
+            store_dir = dev_marketplace_store("claude", dev_mp)
+            if args.dry_run:
+                print(f"[DRY-RUN] {name}")
+                if args.build:
+                    print("  # Rebuild skills & generated metadata (--write)")
+                print(f"  # Stage persistent dev copy ({label}) -> {store_dir}")
+                print(f"  {claude_bin or 'claude'} plugin uninstall {dev_qualified} --scope user  # if already installed")
+                print(f"  {claude_bin or 'claude'} plugin marketplace remove {dev_mp}  # if already registered")
+                print(f"  {claude_bin or 'claude'} plugin marketplace add {store_dir}")
+                print(f"  {claude_bin or 'claude'} plugin install {dev_qualified} --scope user")
+                print(f"  {claude_bin or 'claude'} plugin list --json")
+                outcomes.append(CheckOutcome(name, "PASS", f"dry-run preview printed ({dev_qualified})"))
+                continue
+            if not claude_bin:
+                outcomes.append(CheckOutcome(name, "FAIL", "claude not found in PATH (run in fish or set CLAUDE_BIN)"))
+                continue
+
+            env = resolver.env(prepend_paths=(str(Path(claude_bin).parent),))
+            installed_before = claude_list_installed(claude_bin, cwd=root, env=env)
+            if any(item.get("id") == dev_qualified or item.get("name") == dev_id for item in installed_before):
+                uninst = run_cmd(
+                    [claude_bin, "plugin", "uninstall", dev_qualified, "--scope", "user"],
+                    cwd=root,
+                    env=env,
+                )
+                if uninst.returncode != 0:
+                    outcomes.append(
+                        CheckOutcome(name, "FAIL", f"uninstall prior dev plugin failed: {summarize_output(uninst)}")
+                    )
+                    continue
+
+            mps_before = claude_list_marketplaces(claude_bin, cwd=root, env=env)
+            if any(mp.get("name") == dev_mp for mp in mps_before):
+                rem_mp = run_cmd(
+                    [claude_bin, "plugin", "marketplace", "remove", dev_mp],
+                    cwd=root,
+                    env=env,
+                )
+                if rem_mp.returncode != 0:
+                    outcomes.append(
+                        CheckOutcome(name, "FAIL", f"remove prior dev marketplace failed: {summarize_output(rem_mp)}")
+                    )
+                    continue
+
+            staged_root, active_target = stage_persistent_dev_repo(root, store_dir, target, label)
+            add_mp = run_cmd(
+                [claude_bin, "plugin", "marketplace", "add", str(staged_root)],
+                cwd=staged_root,
+                env=env,
+            )
+            if add_mp.returncode != 0:
+                outcomes.append(CheckOutcome(name, "FAIL", f"marketplace add failed: {summarize_output(add_mp)}"))
+                continue
+
+            install = run_cmd(
+                [claude_bin, "plugin", "install", active_target.qualified_id, "--scope", "user"],
+                cwd=staged_root,
+                env=env,
+            )
+            if install.returncode != 0:
+                outcomes.append(CheckOutcome(name, "FAIL", f"plugin install failed: {summarize_output(install)}"))
+                continue
+
+            installed_after = claude_list_installed(claude_bin, cwd=staged_root, env=env)
+            matches = [item for item in installed_after if item.get("id") == active_target.qualified_id]
+            if len(matches) != 1:
+                outcomes.append(
+                    CheckOutcome(
+                        name,
+                        "FAIL",
+                        f"expected 1 installed entry for {active_target.qualified_id}, found {len(matches)}",
+                    )
+                )
+                continue
+            install_path_raw = matches[0].get("installPath")
+            if isinstance(install_path_raw, str):
+                missing = verify_installed_skills(Path(install_path_raw), active_target)
+                if missing:
+                    outcomes.append(CheckOutcome(name, "FAIL", f"missing installed skill(s): {', '.join(missing)}"))
+                    continue
+
+            conflicts = [
+                str(item.get("id") or item.get("name"))
+                for item in installed_after
+                if (
+                    str(item.get("id", "")).startswith(f"{target.plugin_id}@")
+                    or item.get("name") == target.plugin_id
+                )
+                and item.get("enabled", True)
+            ]
+            if conflicts:
+                print(
+                    f"  [WARN] Formal plugin(s) also enabled in Claude Code ({', '.join(conflicts)}); "
+                    f"both expose the same skill(s) ({format_skill_names(target)}). "
+                    "Disable or uninstall the formal plugin to avoid duplicate skills."
+                )
+            outcomes.append(
+                CheckOutcome(
+                    name,
+                    "PASS",
+                    f"installed/updated {active_target.qualified_id} in Claude Code ({staged_root})",
+                )
+            )
+        elif args.target == "dsh":
             name = f"dev-install-dsh:{target.plugin_id}"
             if not target.has_dsh or not target.dsh_package_name:
                 outcomes.append(CheckOutcome(name, "SKIP", "DSH bundle not configured"))
                 continue
             npm_bin = resolver.resolve("npm")
             dsh_bin = resolver.resolve("dsh")
-            dev_id = f"{target.plugin_id}-dev"
             dev_pkg = f"{target.dsh_package_name}-dev"
             profile = args.dsh_profile
             store_dir = dev_tarball_store(profile, dev_id)
@@ -1417,6 +1808,13 @@ def cmd_dev_install(args: argparse.Namespace, root: Path, resolver: ToolResolver
             dsh_cfg = profile_pkg.get("dsh") if isinstance(profile_pkg.get("dsh"), dict) else {}
             profile_cfg = dsh_cfg.get("profile") if isinstance(dsh_cfg.get("profile"), dict) else {}
             bundles = profile_cfg.get("bundles") if isinstance(profile_cfg.get("bundles"), list) else []
+            if target.dsh_package_name in bundles:
+                print(
+                    f"  [WARN] Formal package '{target.dsh_package_name}' is also enabled in DSH profile '{profile}'; "
+                    f"both expose the same skill(s) ({format_skill_names(target)}). "
+                    f"Disable or remove '{target.dsh_package_name}' before enabling '{active_target.dsh_package_name}' "
+                    "to avoid duplicate skills."
+                )
             if active_target.dsh_package_name not in bundles:
                 print(
                     f"  [NOTE] '{active_target.dsh_package_name}' is installed in profile '{profile}', "
@@ -1438,7 +1836,6 @@ def cmd_dev_install(args: argparse.Namespace, root: Path, resolver: ToolResolver
                 outcomes.append(CheckOutcome(name, "SKIP", "Antigravity manifest not configured"))
                 continue
             agy_bin = resolver.resolve("agy")
-            dev_id = f"{target.plugin_id}-dev"
             if args.dry_run:
                 print(f"[DRY-RUN] {name}")
                 if args.build:
@@ -1467,13 +1864,16 @@ def cmd_dev_install(args: argparse.Namespace, root: Path, resolver: ToolResolver
                     outcomes.append(CheckOutcome(name, "FAIL", detail))
                     continue
 
+                installed_list: list[Any] = []
                 listed = run_cmd([agy_bin, "plugin", "list", "--json"], cwd=root, env=env)
                 if listed.returncode == 0:
                     try:
-                        installed_list = json.loads(listed.stdout)
+                        parsed = json.loads(listed.stdout)
+                        if isinstance(parsed, list):
+                            installed_list = parsed
                     except json.JSONDecodeError:
                         installed_list = []
-                    if isinstance(installed_list, list) and any(
+                    if any(
                         isinstance(item, dict) and item.get("name") == dev_id for item in installed_list
                     ):
                         uninst = run_cmd([agy_bin, "plugin", "uninstall", dev_id], cwd=root, env=env)
@@ -1487,6 +1887,17 @@ def cmd_dev_install(args: argparse.Namespace, root: Path, resolver: ToolResolver
                 if inst.returncode != 0:
                     outcomes.append(CheckOutcome(name, "FAIL", f"agy plugin install failed: {summarize_output(inst)}"))
                     continue
+                if any(
+                    isinstance(item, dict)
+                    and item.get("name") == target.plugin_id
+                    and item.get("enabled", True)
+                    for item in installed_list
+                ):
+                    print(
+                        f"  [WARN] Formal plugin '{target.plugin_id}' is also enabled in Antigravity; "
+                        f"both expose the same skill(s) ({format_skill_names(target)}). "
+                        "Disable or uninstall one to avoid duplicate skills."
+                    )
                 outcomes.append(
                     CheckOutcome(name, "PASS", f"installed/updated {dev_id} in Antigravity ({detail})")
                 )
@@ -1495,7 +1906,7 @@ def cmd_dev_install(args: argparse.Namespace, root: Path, resolver: ToolResolver
 
 
 def cmd_dev_remove(args: argparse.Namespace, root: Path, resolver: ToolResolver) -> int:
-    """卸载自助安装的 -dev 开发版插件并清理持久化 tarball 缓存。"""
+    """卸载自助安装的 -dev 开发版插件并清理持久化本地缓存。"""
 
     if args.target == "dsh" and not args.dsh_profile:
         print("FAIL: --dsh-profile is required when --target dsh", file=sys.stderr)
@@ -1506,7 +1917,118 @@ def cmd_dev_remove(args: argparse.Namespace, root: Path, resolver: ToolResolver)
 
     for target in targets:
         dev_id = f"{target.plugin_id}-dev"
-        if args.target == "dsh":
+        dev_mp = f"{target.marketplace_id}-dev"
+        dev_qualified = f"{dev_id}@{dev_mp}"
+
+        if args.target == "codex":
+            name = f"dev-remove-codex:{target.plugin_id}"
+            if not target.has_codex or not (root / ".agents/plugins/marketplace.json").is_file():
+                outcomes.append(CheckOutcome(name, "SKIP", "Codex marketplace/manifest not configured"))
+                continue
+            codex_bin = resolver.resolve("codex")
+            store_dir = dev_marketplace_store("codex", dev_mp)
+            if args.dry_run:
+                print(f"[DRY-RUN] {name}")
+                print(f"  {codex_bin or 'codex'} plugin remove {dev_qualified} --json  # if installed")
+                print(f"  {codex_bin or 'codex'} plugin marketplace remove {dev_mp} --json  # if registered")
+                print(f"  rm -rf {store_dir}")
+                outcomes.append(CheckOutcome(name, "PASS", f"dry-run preview printed ({dev_qualified})"))
+                continue
+            if not codex_bin:
+                outcomes.append(CheckOutcome(name, "FAIL", "codex not found in PATH (run in fish or set CODEX_BIN)"))
+                continue
+            env = resolver.env()
+            removed_parts: list[str] = []
+            existing_mps = codex_list_marketplaces(codex_bin, cwd=root, env=env)
+            if any(mp.get("name") == dev_mp for mp in existing_mps):
+                installed_dev = codex_list_installed_in_marketplace(codex_bin, dev_mp, cwd=root, env=env)
+                if any(item.get("pluginId") == dev_qualified for item in installed_dev):
+                    rem_plugin = run_cmd(
+                        [codex_bin, "plugin", "remove", dev_qualified, "--json"],
+                        cwd=root,
+                        env=env,
+                    )
+                    if rem_plugin.returncode != 0:
+                        outcomes.append(
+                            CheckOutcome(name, "FAIL", f"codex plugin remove failed: {summarize_output(rem_plugin)}")
+                        )
+                        continue
+                    removed_parts.append(f"plugin {dev_qualified}")
+                rem_mp = run_cmd(
+                    [codex_bin, "plugin", "marketplace", "remove", dev_mp, "--json"],
+                    cwd=root,
+                    env=env,
+                )
+                if rem_mp.returncode != 0:
+                    outcomes.append(
+                        CheckOutcome(name, "FAIL", f"codex marketplace remove failed: {summarize_output(rem_mp)}")
+                    )
+                    continue
+                removed_parts.append(f"marketplace {dev_mp}")
+            if store_dir.exists() or store_dir.is_symlink():
+                shutil.rmtree(store_dir, ignore_errors=True)
+                removed_parts.append("cached dev repo")
+            detail = (
+                f"removed {', '.join(removed_parts)} from Codex"
+                if removed_parts
+                else f"{dev_qualified} was not installed in Codex"
+            )
+            outcomes.append(CheckOutcome(name, "PASS", detail))
+        elif args.target == "claude":
+            name = f"dev-remove-claude:{target.plugin_id}"
+            if not target.has_claude or not (root / ".claude-plugin/marketplace.json").is_file():
+                outcomes.append(CheckOutcome(name, "SKIP", "Claude marketplace/manifest not configured"))
+                continue
+            claude_bin = resolver.resolve("claude")
+            store_dir = dev_marketplace_store("claude", dev_mp)
+            if args.dry_run:
+                print(f"[DRY-RUN] {name}")
+                print(f"  {claude_bin or 'claude'} plugin uninstall {dev_qualified} --scope user  # if installed")
+                print(f"  {claude_bin or 'claude'} plugin marketplace remove {dev_mp}  # if registered")
+                print(f"  rm -rf {store_dir}")
+                outcomes.append(CheckOutcome(name, "PASS", f"dry-run preview printed ({dev_qualified})"))
+                continue
+            if not claude_bin:
+                outcomes.append(CheckOutcome(name, "FAIL", "claude not found in PATH (run in fish or set CLAUDE_BIN)"))
+                continue
+            env = resolver.env(prepend_paths=(str(Path(claude_bin).parent),))
+            removed_parts = []
+            installed_now = claude_list_installed(claude_bin, cwd=root, env=env)
+            if any(item.get("id") == dev_qualified or item.get("name") == dev_id for item in installed_now):
+                uninst = run_cmd(
+                    [claude_bin, "plugin", "uninstall", dev_qualified, "--scope", "user"],
+                    cwd=root,
+                    env=env,
+                )
+                if uninst.returncode != 0:
+                    outcomes.append(
+                        CheckOutcome(name, "FAIL", f"claude plugin uninstall failed: {summarize_output(uninst)}")
+                    )
+                    continue
+                removed_parts.append(f"plugin {dev_qualified}")
+            mps_now = claude_list_marketplaces(claude_bin, cwd=root, env=env)
+            if any(mp.get("name") == dev_mp for mp in mps_now):
+                rem_mp = run_cmd(
+                    [claude_bin, "plugin", "marketplace", "remove", dev_mp],
+                    cwd=root,
+                    env=env,
+                )
+                if rem_mp.returncode != 0:
+                    outcomes.append(
+                        CheckOutcome(name, "FAIL", f"claude marketplace remove failed: {summarize_output(rem_mp)}")
+                    )
+                    continue
+                removed_parts.append(f"marketplace {dev_mp}")
+            if store_dir.exists() or store_dir.is_symlink():
+                shutil.rmtree(store_dir, ignore_errors=True)
+                removed_parts.append("cached dev repo")
+            detail = (
+                f"removed {', '.join(removed_parts)} from Claude Code"
+                if removed_parts
+                else f"{dev_qualified} was not installed in Claude Code"
+            )
+            outcomes.append(CheckOutcome(name, "PASS", detail))
+        elif args.target == "dsh":
             name = f"dev-remove-dsh:{target.plugin_id}"
             if not target.has_dsh or not target.dsh_package_name:
                 outcomes.append(CheckOutcome(name, "SKIP", "DSH bundle not configured"))
@@ -1654,9 +2176,14 @@ def parse_args() -> argparse.Namespace:
 
     p_dev_install = subparsers.add_parser(
         "dev-install",
-        help="self-service install/update of a -dev labeled build into your local DSH profile or Antigravity",
+        help="self-service install/update of a -dev labeled build into Codex, Claude Code, DSH, or Antigravity",
     )
-    p_dev_install.add_argument("--target", required=True, choices=("dsh", "antigravity"), help="target client")
+    p_dev_install.add_argument(
+        "--target",
+        required=True,
+        choices=("codex", "claude", "dsh", "antigravity"),
+        help="target client",
+    )
     p_dev_install.add_argument("--dsh-profile", metavar="NAME", help="target DSH profile (required for --target dsh, e.g. super-agent)")
     p_dev_install.add_argument("--dev-label", default="Dev", metavar="LABEL", help="display suffix for the dev build (default: Dev)")
     p_dev_install.add_argument("--build", action="store_true", help="rebuild skills/metadata before staging the dev build")
@@ -1665,9 +2192,14 @@ def parse_args() -> argparse.Namespace:
 
     p_dev_remove = subparsers.add_parser(
         "dev-remove",
-        help="uninstall the -dev labeled build and clean cached dev tarballs",
+        help="uninstall the -dev labeled build and clean cached local dev files",
     )
-    p_dev_remove.add_argument("--target", required=True, choices=("dsh", "antigravity"), help="target client")
+    p_dev_remove.add_argument(
+        "--target",
+        required=True,
+        choices=("codex", "claude", "dsh", "antigravity"),
+        help="target client",
+    )
     p_dev_remove.add_argument("--dsh-profile", metavar="NAME", help="target DSH profile (required for --target dsh)")
     p_dev_remove.add_argument("--dry-run", action="store_true", help="print commands without executing them")
 

@@ -14,7 +14,7 @@
 
 ## 项目边界
 
-- 开发走特性分支（`feat/*`、`fix/*`、`refactor/*`），保持 `main` 为可发布态；若当前分支为 `main`，修改源码、技能或配置前先提醒或切分支，未经明确授权不直接在 `main` 上编辑。
+- `dev` 为日常开发与自用分支，大改动或并行实验按需从 `dev` 切特性分支（`feat/*`、`fix/*`、`refactor/*`）或 `git worktree`，保持 `main` 为可发布态；若当前分支为 `main`，修改源码、技能或配置前先提醒或切回 `dev`/特性分支，未经明确授权不直接在 `main` 上编辑。
 - 身份、版本和分发元数据只维护 [`plugin-catalog.json`](plugin-catalog.json)，通过 `python3 scripts/sync_plugin_metadata.py --write` 生成各端 manifest、marketplace 及 `package.json`、`cordis.patch.yml`、`dsh/skills.json`、`dsh/locale/`；DSH 入口与图标维护在 `dsh/index.js` 与 `dsh/icon.svg`，调用策略以 `SKILL.md` 为准并保持按需加载。
 - 文档技能只编辑 `sources/project-docs/`，通过 `python3 scripts/build_project_docs.py --write` 生成自包含的 `skills/`，不手改生成物。
 - 修改公开内容导致与 README 已有内容产生冲突时，仅同步修正 `README.md` 和 `README.zh-CN.md` 中受影响的已有内容，使其与公共事实对齐；无冲突不顺带修改。未经用户明确授权，不新增内容；删除任何 README 现有内容前须征得用户同意。

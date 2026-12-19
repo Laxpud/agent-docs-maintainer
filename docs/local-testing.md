@@ -4,22 +4,24 @@
 
 ## 1. 分支与工作区开发纪律
 
-- **`main` 只保留正式发布态**：任何文案、脚本、manifest 或 harness 适配修改，一律在特性分支（`feat/*`、`fix/*`、`refactor/*`）进行，保持 `main` 不动。
-- **开发分支自由改与本机自用**：在开发分支里可以直接修改维护源、重建技能，并通过 `dev-install` 把带 `-dev` 标识的开发版装进本机自用环境日常使用，不影响正式版。
-- **需要并行维护或边用边测时用 `git worktree`**：
+- **`main` 只保留正式发布态**：对外稳定版、不可变 `vX.Y.Z` tag 及外部市场（如 Vibekits）均只指向 `main`；未经明确授权不直接在 `main` 上编辑。
+- **`dev` 为日常开发与自用分支**：平时本地工作区停在 `dev` 分支，文案调整、提示词打磨、脚本与 harness 适配直接在 `dev` 上修改、重建技能，并通过 `dev-install` 把带 `-dev` 标识的开发版装进本机自用环境持续验证（dogfooding）。
+- **大改动或并行实验按需拉特性分支 / `git worktree`**：若某项重构周期较长、不想影响 `dev` 日常可用性，从 `dev` 拉临时分支（`feat/*`、`fix/*`、`refactor/*`）或独立 worktree，完成后合回 `dev`：
   ```bash
-  git worktree add ../<repo>-feat-xxx -b feat/xxx main
+  git worktree add ../<repo>-feat-xxx -b feat/xxx dev
   # 测完清理：
   git worktree remove ../<repo>-feat-xxx
   ```
 - **分支期 vs 发版期职责分离**：
-  - 分支开发期：改动维护源后及时重建自包含技能（如 `python3 scripts/build_project_docs.py --write`）并运行 **L1**；**不提前**把 [CHANGELOG.md](../CHANGELOG.md) 写入正式发布日期，也**不打**版本 tag。
-  - 准备合入 `main` 发版时：再按[更新与发版流程](releasing.md)升版本号、同步全部元数据并打不可变 `vX.Y.Z` tag。
-- **正式版与开发版隔离原则**：日常环境若需保留正式版，始终从 GitHub 远端 `main`/tag 或已发布外部市场安装；本地分支调试统一走独立测试环境或 `-dev` 隔离包名，不覆写正式版配置。
+  - `dev` 开发期：改动维护源后及时重建自包含技能（如 `python3 scripts/build_project_docs.py --write`）并运行 **L1**；**不提前**把 [CHANGELOG.md](../CHANGELOG.md) 写入正式发布日期，也**不打**版本 tag。
+  - 准备发版时：按[更新与发版流程](releasing.md)升版本号、同步全部元数据，将 `dev` 合并至 `main` 并打不可变 `vX.Y.Z` tag，发版完成后把 `main` 的发版提交同步回 `dev` 以避免长期分叉。
+- **正式版与开发版隔离及“二选一启用”原则**：
+  - 开发版仅改写插件 ID、marketplace ID、DSH 包名与展示名称（如 `<id>-dev` / `(Dev)` / `（开发版）`），**不改写内部 skill 名称**，以保证显式与隐式触发行为与正式版一致。
+  - 因此同一客户端/profile 内**不要同时启用正式版与开发版**（否则会暴露两套同名技能）：作者日常自用推荐只安装开发版，或同时保留两份安装但在客户端里只启用其中一套；`dev-install` 也会在检测到同名正式版已启用时打印 `[WARN]` 提醒。
 
 ## 2. AI 与人工执行边界
 
-- **分支前移提醒（硬约束）**：AI 在修改业务/技能/配置源码前须先检查当前分支；若停留在 `main`，先提醒用户或先切特性分支，未经用户明确授权不直接在 `main` 上编辑。
+- **分支前移提醒（硬约束）**：AI 在修改业务/技能/配置源码前须先检查当前分支；若停留在 `main`，先提醒用户或先切回 `dev`/特性分支，未经用户明确授权不直接在 `main` 上编辑。
 - **L1 可自动跑**：L1 静态与契约检查零副作用、不联网、不改客户端状态，AI 改完后可直接执行。
 - **L2 / L3 与发布动作必须获明确授权**：各端实机隔离试装、交互冒烟、分支合并、打 tag、推送及切换日常安装，一律等用户明确指示后再执行。
 
@@ -58,23 +60,34 @@ python3 scripts/local_test.py l2 --target dsh --dsh-profile dev-web --dev-label 
 python3 scripts/local_test.py l2 --target antigravity --sandbox-dir /tmp/agy-plugin-sandbox --dev-label Dev
 ```
 
-### 日常自用：自助安装／更新开发版（`dev-install` / `dev-remove`）
+### 日常自用：四端自助安装／更新开发版（`dev-install` / `dev-remove`）
 
-在开发分支改完技能或代码后，可直接用一条命令把带 `-dev` 标识的最新开发版装进自用环境（不碰 `main`，也不覆盖正式版包名；默认拒绝在 `main`/`master` 执行）：
+在 `dev`（或特性）分支改完技能或代码后，可直接用一条命令把带 `-dev` 标识的最新开发版装进本机任意一端自用环境（不碰 `main`，也不覆盖正式版包名；默认拒绝在 `main`/`master` 执行，必要时可显式传 `--allow-main`）：
 
 ```bash
-# 1. DSH 日常自用 profile（如 super-agent）：自动重建技能并打包安装/更新 @laxpud/<id>-dev
+# 1. Codex：重建并在 ~/.local/share/agent-plugin-dev/codex/ 维护持久化本地 dev marketplace，安装/更新 <id>-dev@<marketplace>-dev
+python3 scripts/local_test.py dev-install --target codex --build
+
+# 2. Claude Code：重建并在 ~/.local/share/agent-plugin-dev/claude/ 维护持久化本地 dev marketplace，安装/更新 <id>-dev@<marketplace>-dev（--scope user）
+python3 scripts/local_test.py dev-install --target claude --build
+
+# 3. DSH 日常自用 profile（如 super-agent）：重建并打包安装/更新 @laxpud/<id>-dev
 python3 scripts/local_test.py dev-install --target dsh --dsh-profile super-agent --build
 
-# 2. Antigravity：自动重建、校验并安装/更新 <id>-dev（展示名带 (Dev)）
+# 4. Antigravity：重建、校验并安装/更新 <id>-dev（展示名带 (Dev)）
 python3 scripts/local_test.py dev-install --target antigravity --build
 
-# 3. 卸载开发版并清理持久化缓存
+# 5. 卸载各端开发版并清理持久化缓存（支持 --dry-run 预览）
+python3 scripts/local_test.py dev-remove --target codex
+python3 scripts/local_test.py dev-remove --target claude
 python3 scripts/local_test.py dev-remove --target dsh --dsh-profile super-agent
 python3 scripts/local_test.py dev-remove --target antigravity
 ```
 
-DSH 的 `--keep` 与 `dev-install` 会把带 UTC 时间戳的 `.tgz` 写入 `~/.local/share/agent-plugin-dev/dsh/<profile>/<dev-id>/` 并自动清理旧包：既避免 `/tmp` 重启清理导致 profile 断链，也绕开版本号不变（如保持 `0.1.0`）时包管理器缓存不刷新的问题。首次在某 DSH profile 安装 `-dev` 包后，需在 DSH Web 的 Plugins 面板启用一次；后续每次 `dev-install` 更新后重启/重载对应客户端即可生效。
+- **持久化本地缓存目录**：
+  - Codex / Claude Code 的本地 marketplace 副本持久化在 `~/.local/share/agent-plugin-dev/<codex|claude>/<marketplace>-dev/`，每次 `dev-install` 自动原子替换副本并重装以刷新客户端缓存，`dev-remove` 会一并卸载插件、移除 dev marketplace 并删除该目录。
+  - DSH 的 `--keep` 与 `dev-install` 会把带 UTC 时间戳的 `.tgz` 写入 `~/.local/share/agent-plugin-dev/dsh/<profile>/<dev-id>/` 并自动清理旧包：既避免 `/tmp` 重启清理导致 profile 断链，也绕开版本号不变（如保持 `0.1.0`）时包管理器缓存不刷新的问题。首次在某 DSH profile 安装 `-dev` 包后，需在 DSH Web 的 Plugins 面板启用一次；后续每次 `dev-install` 更新后重启/重载对应客户端即可生效。
+- **重名技能冲突提醒**：各端 `dev-install` 完成后会自动检查同一客户端/profile 内是否仍启用了正式版插件；若检测到同时启用，会打印 `[WARN]` 提醒禁用或卸载正式版，避免出现两套同名技能。
 
 ### Fish 管理的 CLI 与 PATH 处理
 
@@ -98,7 +111,8 @@ DSH 的 `--keep` 与 `dev-install` 会把带 UTC 时间戳的 `.tgz` 写入 `~/.
   python3 scripts/local_test.py l2 --target codex
   # 需要进入隔离会话做 L3 冒烟时加 --keep，脚本会输出 env CODEX_HOME=<tmp> codex 与清理命令
   ```
-- **验收点**：`codex plugin list --json` 出现 `<plugin>@<marketplace>`、版本号与 catalog 一致、安装路径下包含全部声明的 `skills/<id>/SKILL.md`，卸载后删除临时目录。
+- **日常开发版安装**：如需在日常 Codex 环境中直接自用 `dev` 分支，运行 `python3 scripts/local_test.py dev-install --target codex --build`（安装隔离的 `<plugin>-dev@<marketplace>-dev`，并自动检查是否与已启用的正式版技能重名）；用完运行 `python3 scripts/local_test.py dev-remove --target codex` 卸载并移除本地 dev marketplace。
+- **验收点**：`codex plugin list --marketplace <marketplace> --json` 出现 `<plugin>@<marketplace>`、版本号与 catalog 一致、安装路径下包含全部声明的 `skills/<id>/SKILL.md`，卸载后删除临时目录。
 
 ### Claude Code
 
@@ -106,6 +120,7 @@ DSH 的 `--keep` 与 `dev-install` 会把带 UTC 时间戳的 `.tgz` 写入 `~/.
   ```bash
   claude --plugin-dir .
   ```
+- **日常开发版安装**：如需在日常 Claude Code 用户配置中持续自用 `dev` 分支，运行 `python3 scripts/local_test.py dev-install --target claude --build`（安装隔离的 `<plugin>-dev@<marketplace>-dev`）；用完运行 `python3 scripts/local_test.py dev-remove --target claude` 清理。
 - **完整隔离 marketplace 安装链路**：
   - 使用临时 `CLAUDE_CONFIG_DIR` 目录，绝不修改 `~/.claude`。
   - 运行 `python3 scripts/local_test.py l2 --target claude`（自动执行 `marketplace add` → `plugin install --scope user` → `plugin list --json` 校验版本与技能文件 → `plugin uninstall` → 删除临时目录）。
@@ -143,5 +158,5 @@ DSH 的 `--keep` 与 `dev-install` 会把带 UTC 时间戳的 `.tgz` 写入 `~/.
 新增或整理其他独立插件仓库时，按以下 3 步即可接入同一套规则：
 
 1. 复制本文件 `docs/local-testing.md` 与 [scripts/local_test.py](../scripts/local_test.py) 到目标仓库（脚本自动读取 `plugin-catalog.json` 或各端 manifest，按实际存在的平台和脚本决定执行项，无需硬编码插件名）。
-2. 在目标仓库 `AGENTS.md` 中加入分支约束（`main` 上改文件前先提醒或切特性分支）和 L1/L2 授权边界，并链接到 `docs/local-testing.md`。
+2. 在目标仓库 `AGENTS.md` 中加入分支约束（`dev` 为日常开发分支、`main` 改文件前先提醒或切回 `dev`/特性分支）和 L1/L2 授权边界，并链接到 `docs/local-testing.md`。
 3. 在目标仓库 `docs/index.md` 登记 `docs/local-testing.md` 入口。
