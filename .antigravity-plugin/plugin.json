@@ -1,7 +1,7 @@
 {
   "name": "agent-docs-maintainer",
   "displayName": "Agent Docs Maintainer",
-  "description": "Minimal project progress and plan/spec storage, with shared document rules and a zero-dependency audit script for explicit README, usage/reference, changelog, planning, architecture, guidance, and organization workflows.",
+  "description": "Minimal project progress and plan/spec/discussion storage, with shared document rules and a zero-dependency audit script for explicit README, usage/reference, changelog, planning, architecture, guidance, and organization workflows.",
   "version": "0.1.0",
   "author": {
     "name": "Laxpud",
@@ -16,6 +16,6 @@
   "suggestedPrompts": [
     "Use project-docs to initialize or reorganize this repository's documentation.",
     "Use project-docs to update README, usage/reference guides, architecture, or AGENTS.md.",
-    "Use project-docs-progress to continue TODO tasks or save and link a project plan/spec."
+    "Use project-docs-progress to continue TODO tasks or save and link a project plan, spec, or discussion doc."
   ]
 }

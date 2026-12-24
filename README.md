@@ -2,14 +2,14 @@
 
 # Agent Docs Maintainer
 
-Minimal project progress and plan/spec storage, with shared document rules and a zero-dependency audit script for explicit README, usage/reference, changelog, planning, architecture, guidance, and organization workflows.
+Minimal project progress and plan/spec/discussion storage, with shared document rules and a zero-dependency audit script for explicit README, usage/reference, changelog, planning, architecture, guidance, and organization workflows.
 
 This repository maintains the standalone plugin `agent-docs-maintainer` for Codex, Claude Code, Antigravity, and DSH.
 
 ## Skills
 
 - [project-docs](skills/project-docs/SKILL.md): Explicit-only entry point for initializing, reorganizing, reviewing, or maintaining project documentation, with a bundled `audit_docs.py` check script.
-- [project-docs-progress](skills/project-docs-progress/SKILL.md): Lightweight skill (allows implicit invocation) for continuing authorized tasks, keeping minimal `TODO.md` progress, and saving or archiving plan/spec files.
+- [project-docs-progress](skills/project-docs-progress/SKILL.md): Lightweight skill (allows implicit invocation) for continuing authorized tasks, keeping minimal `TODO.md` progress, and saving or archiving plan, spec, or discussion files.
 
 ## Installation
 
@@ -56,10 +56,10 @@ npx skills add Laxpud/agent-docs-maintainer
 
 After enabling the plugin, start a new session:
 
-- Ask the agent to continue tasks in `TODO.md` or save a discussed plan/spec; `project-docs-progress` can participate automatically or be invoked explicitly.
+- Ask the agent to continue tasks in `TODO.md` or save a discussed plan, spec, or design discussion; `project-docs-progress` can participate automatically or be invoked explicitly.
 - Invoke `project-docs` explicitly when you want to initialize, reorganize, review, or update specific documentation (for example, in Codex: `$agent-docs-maintainer:project-docs`).
 
-For task-oriented prompts, plan/spec naming rules, and troubleshooting, see the [usage guide](docs/usage.md).
+For task-oriented prompts, naming rules for plan/spec/discussion files, and troubleshooting, see the [usage guide](docs/usage.md).
 
 ## Documentation
 

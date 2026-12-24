@@ -2,6 +2,17 @@
 
 面向用户的公开变更记录，按版本倒序排列。
 
+## [Unreleased]
+
+### 新增
+
+- 新增需求与设计讨论文档存储规范（`docs/discussions/<type>-YYYY-MM-DD-<topic>.md`），`project-docs` 与 `project-docs-progress` 均支持按需保存、链接与独立状态管理；明确区分讨论草案、已定需求（spec）与实施规划三层边界。
+
+### 调整
+
+- 重组参考规范目录为按任务单元切片的 `references/`、`references/shared/` 与 `references/templates/`，移除 `shared/common.md` 对 `writing-pitfalls.md` 的传递依赖，使轻量技能 `project-docs-progress` 仅携带 2 份共用参考文件。
+- 细化多项文档规范：放宽 `docs/archive/` 至各类已结项或停用归档文档；README 模板明确拆分为 4 个核心章节与 5 个可选章节（新增可选“鸣谢”与“许可证”）；明确技术文档按节点增量同步不自动触发；增强 `AGENTS.md` 精简准则（去通用常识、不重复工具/CI 规则、禁令附安全替代路径）；全量重写解释型文案正反例与 `common.md` 示例。
+
 ## [0.1.0] - 2026-12-18
 
 ### 新增

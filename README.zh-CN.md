@@ -2,14 +2,14 @@
 
 # Agent Docs Maintainer
 
-面向项目的最小进度跟踪与 plan/spec 管理，并提供共享文档规范与零依赖审计脚本，用于显式执行 README、使用/契约参考、变更记录、规划、架构、指导文件与文档整理等工作流。
+面向项目的最小进度跟踪与 plan/spec/讨论文档管理，并提供共享文档规范与零依赖审计脚本，用于显式执行 README、使用/契约参考、变更记录、规划、架构、指导文件与文档整理等工作流。
 
 本仓库维护面向 Codex、Claude Code、Antigravity 和 DSH 的独立插件 `agent-docs-maintainer`。
 
 ## 技能
 
 - [project-docs](skills/project-docs/SKILL.md)：仅显式调用的专项文档入口，用于初始化、整理、审查或维护各类项目文档，内置零依赖审计脚本 `audit_docs.py`。
-- [project-docs-progress](skills/project-docs-progress/SKILL.md)：允许隐式调用的轻量技能，用于继续已授权任务、维护最小 `TODO.md` 进度，以及保存或归档 plan/spec 文件。
+- [project-docs-progress](skills/project-docs-progress/SKILL.md)：允许隐式调用的轻量技能，用于继续已授权任务、维护最小 `TODO.md` 进度，以及保存或归档 plan、spec 或讨论文档。
 
 ## 安装
 
@@ -56,10 +56,10 @@ npx skills add Laxpud/agent-docs-maintainer
 
 安装并启用插件后，新开会话即可使用：
 
-- 直接要求继续 `TODO.md` 中的任务或保存讨论好的 plan/spec，`project-docs-progress` 可自动参与或显式指定。
+- 直接要求继续 `TODO.md` 中的任务，或保存讨论好的 plan、spec 或需求/设计讨论文档，`project-docs-progress` 可自动参与或显式指定。
 - 需要初始化、整理、审查或更新专项文档时，显式调用 `project-docs`（例如在 Codex 中使用 `$agent-docs-maintainer:project-docs`）。
 
-常用提示词、plan/spec 命名规则与排查见[使用说明](docs/usage.md)。
+常用提示词、plan/spec/讨论文档命名规则与排查见[使用说明](docs/usage.md)。
 
 ## 更多文档
 

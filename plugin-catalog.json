@@ -3,7 +3,7 @@
   "marketplace": {
     "id": "laxpud-agent-docs-maintainer",
     "displayName": "Agent Docs Maintainer",
-    "description": "Minimal project progress and plan/spec storage, with shared document rules and a zero-dependency audit script for explicit README, usage/reference, changelog, planning, architecture, guidance, and organization workflows.",
+    "description": "Minimal project progress and plan/spec/discussion storage, with shared document rules and a zero-dependency audit script for explicit README, usage/reference, changelog, planning, architecture, guidance, and organization workflows.",
     "owner": "Laxpud"
   },
   "publisher": {
@@ -18,7 +18,7 @@
       "id": "agent-docs-maintainer",
       "directory": ".",
       "version": "0.1.0",
-      "description": "Minimal project progress and plan/spec storage, with shared document rules and a zero-dependency audit script for explicit README, usage/reference, changelog, planning, architecture, guidance, and organization workflows.",
+      "description": "Minimal project progress and plan/spec/discussion storage, with shared document rules and a zero-dependency audit script for explicit README, usage/reference, changelog, planning, architecture, guidance, and organization workflows.",
       "category": "Productivity",
       "keywords": [
         "documentation",
@@ -29,6 +29,7 @@
         "roadmap",
         "milestone",
         "backlog",
+        "discussions",
         "architecture",
         "mermaid",
         "adr",
@@ -60,15 +61,15 @@
           "authentication": "ON_INSTALL",
           "displayName": "Agent Docs Maintainer",
           "shortDescription": "Minimal progress, plan storage, and documentation",
-          "longDescription": "Track project progress and handle plan/spec file requests. An explicit documentation skill covers setup, refactoring, README, usage/reference guides, changelogs, planning, architecture and ADRs, Monorepo layouts, and project guidance using shared references and a zero-dependency audit script.",
+          "longDescription": "Track project progress and handle plan, spec, and discussion/design file requests. An explicit documentation skill covers setup, refactoring, README, usage/reference guides, changelogs, planning, architecture and ADRs, Monorepo layouts, and project guidance using shared references and a zero-dependency audit script.",
           "defaultPrompt": [
             "Use $agent-docs-maintainer:project-docs to initialize a minimal documentation baseline for this repository.",
             "Use $agent-docs-maintainer:project-docs to audit or reorganize this repository's documentation structure and ownership.",
             "Use $agent-docs-maintainer:project-docs to create or maintain the README, official translations, and task-based usage guide.",
-            "Use $agent-docs-maintainer:project-docs to organize TODO, roadmap, milestones, backlog, and plan/spec storage and archiving without rewriting plan/spec content.",
+            "Use $agent-docs-maintainer:project-docs to organize TODO, roadmap, milestones, backlog, and plan/spec/discussion storage and archiving without rewriting historical content.",
             "Use $agent-docs-maintainer:project-docs to maintain current or target architecture, Mermaid diagrams, and ADRs.",
             "Use $agent-docs-maintainer:project-docs to create or refine AGENTS.md, scoped rules, and CLAUDE.md (@AGENTS.md import).",
-            "Use $agent-docs-maintainer:project-docs-progress to continue the current task with minimal progress, or create, save, and link a project plan/spec file using project storage conventions."
+            "Use $agent-docs-maintainer:project-docs-progress to continue the current task with minimal progress, or create, save, and link a project plan, spec, or discussion file using project storage conventions."
           ]
         },
         "claude": {
@@ -88,7 +89,7 @@
           "suggestedPrompts": [
             "Use project-docs to initialize or reorganize this repository's documentation.",
             "Use project-docs to update README, usage/reference guides, architecture, or AGENTS.md.",
-            "Use project-docs-progress to continue TODO tasks or save and link a project plan/spec."
+            "Use project-docs-progress to continue TODO tasks or save and link a project plan, spec, or discussion doc."
           ]
         }
       }

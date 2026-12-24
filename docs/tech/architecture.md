@@ -1,6 +1,6 @@
 # 架构与维护说明
 
-核对基线：`v0.1.0`（`3603514`）。当前任务见 [TODO][todo]，文档总入口见[文档索引][doc-index]。
+核对基线：`dev` 分支（基于 `v0.1.0` / `1f17087`，已同步规范分层与构建链路）。当前任务见 [TODO][todo]，文档总入口见[文档索引][doc-index]。
 
 ## 系统上下文与构建链路
 
@@ -26,12 +26,21 @@ flowchart LR
 - **元数据单一事实源**：插件 ID、版本、描述、技能声明与各端展示字段集中维护在 [`plugin-catalog.json`][catalog]。[`scripts/sync_plugin_metadata.py`][sync] 结合生成后的 `skills/*/SKILL.md` frontmatter，统一产出四端配置文件。
 - **调用策略边界**：显式/隐式触发策略唯一来源是各技能的 `SKILL.md` frontmatter 与 `agents/openai.yaml`；[`dsh/index.js`][dsh-entry] 读取 [`dsh/skills.json`][dsh-skills] 按需暴露技能，不放宽调用权限。决定背景见 [ADR 0002][adr-0002]。
 
+### 参考文档分层约定
+
+- **`references/shared/`**：仅放双技能共用规范（`common.md`、`planning-lifecycle.md`），保持单向封闭，不向外链向单技能规范或模板，防止轻量技能 `project-docs-progress` 被传递引入多余文件。
+- **`references/` 顶层**：放仅由 `project-docs` 按需加载的专项规范（含 `writing-pitfalls.md`、`guidance.md`、`readme.md` 等），按任务单元组织。
+- **`references/templates/`**：放独立长模板（`readme.md`、`planning.md`、`architecture.md`），仅在新建或实质重写时读取，局部修订不加载。
+
 ## 源码与产物映射
 
 | 路径 | 类别 | 职责 |
 | --- | --- | --- |
 | [`plugin-catalog.json`][catalog] | 维护源 | 插件身份、版本号、技能清单与四端分发元数据唯一来源。 |
-| [`sources/project-docs/`][sources] | 维护源 | `project-docs` 与 `project-docs-progress` 的入口模板（`SKILL.md.in`）、共享规范（`references/`）与审计脚本（`sources/project-docs/scripts/audit_docs.py`）。 |
+| [`sources/project-docs/skills/`][sources-skills] | 维护源 | `project-docs` 与 `project-docs-progress` 的入口模板（`SKILL.md.in`）与 Codex UI 配置（`agents/openai.yaml`）。 |
+| [`sources/project-docs/references/shared/`][sources-shared] | 维护源 | 双技能共用规范（`common.md`、`planning-lifecycle.md`），不向外链向单技能规范或模板。 |
+| [`sources/project-docs/references/`][sources-refs]（非 `shared/`）与 [`templates/`][sources-templates] | 维护源 | 仅由 `project-docs` 按需加载的 10 份专项规范（含 `writing-pitfalls.md`、`guidance.md`、`readme.md` 等）与 3 份长模板。 |
+| [`sources/project-docs/scripts/audit_docs.py`][sources-audit] | 维护源 | 零依赖文档审计脚本，构建时打包进 `skills/project-docs/scripts/`。 |
 | [`dsh/index.js`][dsh-entry]、[`dsh/icon.svg`][dsh-icon] | 维护源 | DSH Host 插件入口（按需技能 provider）与图标资源。 |
 | [`scripts/build_project_docs.py`][build] | 构建脚本 | 按引用闭包生成并校验根目录自包含 `skills/`。 |
 | [`scripts/sync_plugin_metadata.py`][sync]、[`scripts/plugin_catalog.py`][catalog-py]、[`scripts/dsh_metadata.py`][dsh-meta] | 同步脚本 | 读取 catalog 并生成/校验四端 manifest、两端 marketplace、DSH 配置与 locale。 |
@@ -56,6 +65,7 @@ flowchart LR
   python3 scripts/sync_plugin_metadata.py
   python3 scripts/check_codex_install.py --all
   python3 scripts/check_markdown_links.py
+  python3 skills/project-docs/scripts/audit_docs.py . --strict
   node --check dsh/index.js
   npm pack --dry-run --ignore-scripts
   agy plugin validate .
@@ -65,7 +75,11 @@ flowchart LR
 [todo]: ../../TODO.md
 [doc-index]: ../index.md
 [catalog]: ../../plugin-catalog.json
-[sources]: ../../sources/project-docs
+[sources-skills]: ../../sources/project-docs/skills
+[sources-shared]: ../../sources/project-docs/references/shared
+[sources-refs]: ../../sources/project-docs/references
+[sources-templates]: ../../sources/project-docs/references/templates
+[sources-audit]: ../../sources/project-docs/scripts/audit_docs.py
 [dsh-entry]: ../../dsh/index.js
 [dsh-icon]: ../../dsh/icon.svg
 [dsh-skills]: ../../dsh/skills.json

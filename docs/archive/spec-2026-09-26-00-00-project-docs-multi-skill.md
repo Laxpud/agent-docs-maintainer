@@ -198,7 +198,7 @@ Agent 自行选择 plan/spec 的结构与写法；插件不创建强制模板，
 
 临时计划可以留在 agent 原生位置。作为 TODO 或 roadmap 长期依据的材料，需要保存到项目可持续访问的位置；不假设其他会话、机器或 agent 能访问原生临时路径。保存时不破坏 agent 仍在使用的原始材料，不反复导入同一份内容，并保留必要附件。
 
-保存约定唯一维护在 [planning 生命周期规范](../../sources/project-docs/references/planning-lifecycle-rules.md)，由 progress、planning、bootstrap 和 refactor 按条件读取。明确用户指令优先，其次沿用项目既有约定，最后采用插件默认值：
+保存约定唯一维护在 [planning 生命周期规范](../../sources/project-docs/references/shared/planning-lifecycle.md)，由 progress、planning、bootstrap 和 refactor 按条件读取。明确用户指令优先，其次沿用项目既有约定，最后采用插件默认值：
 
 | 用户意图 | 默认处理 |
 | --- | --- |
@@ -307,7 +307,7 @@ ADR 放在 `docs/adr/`，沿用 `0001-short-slug.md` 连续编号。已接受的
 
 徽章采用 Orbit 极光紫单区块胶囊与品牌色图标，通过 Iconify 选择素材，直接复用 Badgewind URL 模板。按改动核对参数和链接，不逐枚渲染或导出；无法确认的在线效果说明限制。动态统计保留真实数据源，具体视觉规则见下述规范。
 
-可执行规则和具体色值只维护在 [README 约定](../../sources/project-docs/references/readme-rules.md)与 [Orbit 徽章规范](../../sources/project-docs/references/readme-badge-rules.md)。开头和正文示例使用 [README 模板](../../sources/project-docs/references/readme-template.md)，不在此复制第二份模板。需要展示许可证但项目未明确时询问，不擅自选择或编造链接；无内容的可选块直接省略。
+可执行规则和具体色值只维护在 [README 约定](../../sources/project-docs/references/readme.md)与 [Orbit 徽章规范](../../sources/project-docs/references/readme-badges.md)。开头和正文示例使用 [README 模板](../../sources/project-docs/references/templates/readme.md)，不在此复制第二份模板。需要展示许可证但项目未明确时询问，不擅自选择或编造链接；无内容的可选块直接省略。
 
 ### 内容取舍与更新
 
