@@ -245,6 +245,7 @@ def main() -> int:
         if args.set_version:
             set_versions(root, catalog, selected, args.set_version)
             catalog = load_catalog(root)
+            selected = catalog.select(args.plugins)
         if args.write or args.set_version:
             for path in write_generated(root, catalog, selected):
                 print(f"UPDATED: {path.as_posix()}")

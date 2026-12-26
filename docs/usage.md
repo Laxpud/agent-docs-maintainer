@@ -1,6 +1,6 @@
 # 文档技能使用说明
 
-适用范围：`agent-docs-maintainer` `0.1.0` 的两项技能（`project-docs` 与 `project-docs-progress`），适用于 Codex、Claude Code、Antigravity 与 DSH。开始前请先完成[安装说明][install-zh]（英文见 [README][install-en]）。
+适用范围：`agent-docs-maintainer` `0.2.0` 的两项技能（`project-docs` 与 `project-docs-progress`），适用于 Codex、Claude Code、Antigravity 与 DSH。开始前请先完成[安装说明][install-zh]（英文见 [README][install-en]）。
 
 下文示例采用 Codex 的 `$agent-docs-maintainer:<skill>` 显式调用写法；在 Claude Code、Antigravity 或 DSH 中使用各自客户端对应的技能调用方式或直接点名技能名即可。
 
