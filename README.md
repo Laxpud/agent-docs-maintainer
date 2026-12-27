@@ -49,8 +49,15 @@ agy plugin install https://github.com/Laxpud/agent-docs-maintainer
 Or install the standalone skills directly with `npx skills`:
 
 ~~~bash
+# Stable release (default main branch, or pin a release tag)
 npx skills add Laxpud/agent-docs-maintainer
+npx skills add Laxpud/agent-docs-maintainer#vX.Y.Z
+
+# Development version (dev branch; use #dev rather than @dev)
+npx skills add Laxpud/agent-docs-maintainer#dev
 ~~~
+
+Installing stable and `dev` in the same scope overwrites the same skill names; use separate scopes (for example `-g` vs. project-level) or `--rename` for a single skill if you need both.
 
 ## Next Steps
 

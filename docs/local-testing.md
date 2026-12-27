@@ -153,6 +153,26 @@ python3 scripts/local_test.py dev-remove --target antigravity
     ```
 - **查看桌面卡片、Logo 与 `suggestedPrompts`**：`Customizations → Installed` 只展示全局 `~/.gemini/config/plugins/` 中的插件（工作区 `.agents/plugins/` 仅在该工作区会话内生效）。需要目视核对 UI 卡片或自用开发版时，运行 `python3 scripts/local_test.py dev-install --target antigravity` 安装隔离的 `<plugin-id>-dev`；确认或不再使用时运行 `python3 scripts/local_test.py dev-remove --target antigravity` 卸载。
 
+### 独立技能（`npx skills`）
+
+`npx skills` 不走插件 manifest（直接发现 `skills/<id>/SKILL.md`），不纳入 `scripts/local_test.py` 自动化封装；需要按需验证独立技能分发时，直接在临时目录手动执行即可：
+
+```bash
+# 修改 sources/project-docs/ 后先重建自包含 skills/：
+python3 scripts/build_project_docs.py --write
+
+# 1. 只读检查本地工作区或远端 dev 分支的技能发现（零安装副作用）
+npx skills add . --list --no-telemetry
+npx skills add Laxpud/agent-docs-maintainer#dev --list --no-telemetry
+
+# 2. 在临时项目目录做项目级隔离试装，不碰全局 ~/.agents/skills/ 与客户端插件
+mkdir -p /tmp/skills-sandbox && cd /tmp/skills-sandbox
+npx skills add /path/to/agent-docs-maintainer --project
+```
+
+- **分支语法**：指定分支使用 `#dev` 或 GitHub `/tree/dev` URL，不要写成 `@dev`（`@` 后仅在匹配版本号或 commit SHA 时才按 ref 解析，否则会被当作按技能名过滤）。
+- **冲突与更新边界**：不要在同一客户端内同时启用插件版与全局 `-g` 的 `npx skills` 独立安装（会产生同名技能冲突，遵循第 1 节“二选一启用”原则）；本地路径安装的 `sourceType` 为 `local`，`npx skills update` 会自动跳过，本地改动后需重新执行 `npx skills add <本地路径>`（远端 `#dev` 安装则会在 lockfile 中记录 `ref` 并随 `npx skills update` 跟踪 `dev` 分支）。
+
 ## 6. 复用到其他独立插件仓库
 
 新增或整理其他独立插件仓库时，按以下 3 步即可接入同一套规则：

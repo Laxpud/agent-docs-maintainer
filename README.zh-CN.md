@@ -49,8 +49,15 @@ agy plugin install https://github.com/Laxpud/agent-docs-maintainer
 也可以通过 `npx skills` 直接安装独立技能：
 
 ~~~bash
+# 正式版（默认跟踪 main 分支，或通过 #vX.Y.Z 锁定发版 tag）
 npx skills add Laxpud/agent-docs-maintainer
+npx skills add Laxpud/agent-docs-maintainer#vX.Y.Z
+
+# 开发版（跟踪 dev 分支；指定分支须用 #dev 而非 @dev）
+npx skills add Laxpud/agent-docs-maintainer#dev
 ~~~
+
+正式版与开发版使用相同技能名，在同一作用域先后安装会直接覆盖；如需并存，请区分作用域（如全局 `-g` 与项目级）或对单个技能使用 `--rename`。
 
 ## 接下来怎么用
 
