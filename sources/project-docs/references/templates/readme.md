@@ -1,6 +1,6 @@
 # README 模板
 
-默认展示型根 README 结构（极简工具或纯文本风格可去掉居中 HTML 与徽章）。使用时替换为真实内容，删除无内容的可选块；徽章可选[Orbit 预设](../readme-badges.md)、Shields.io 或省略。
+默认展示型根 README 结构（极简工具或纯文本风格可去掉居中 HTML 与徽章）。使用时替换为真实内容，删除无内容的可选块；徽章可选 Shields.io、[Orbit 预设](../readme-badges.md)或省略。
 
 ## 中英文章节对照
 
@@ -32,9 +32,9 @@
 <p><strong>一句话说明帮助谁完成什么事。</strong><br />
 <sub>可选：简短副标题（不需要时一并删除 br 和 sub）。</sub></p>
 
-<!-- 可选：按确认方案用 Orbit、Shields.io 或用户素材；不要则删整块 -->
+<!-- 可选：按确认方案用 Shields.io、Orbit 预设或用户素材；不要则删整块 -->
 <p>
-  <a href="LICENSE"><picture><source media="(prefers-color-scheme: dark)" srcset="https://badgewind.agmmnn.workers.dev/MIT_License?font=inter&amp;textShadow=false&amp;badgeStyle=h-(32px)%2Crounded-full%2Cborder%2Cborder-solid%2Cborder-(@58446D)%2Cbg-(@2B223A)%2Ctext-(@E5D8FA)&amp;leftStyle=h-full%2Cbg-transparent%2Crounded-full%2Cpx-3%2Cpy-0%2Ctext-(12px)%2Cleading-(16px)%2Cfont-medium&amp;icon=material-symbols:balance&amp;iconStyle=w-(15px)%2Ch-(15px)%2Cmr-(5px)%2C-translate-y-(0.75px)%2Ctext-(@CFADFF)" /><img height="32" src="https://badgewind.agmmnn.workers.dev/MIT_License?font=inter&amp;textShadow=false&amp;badgeStyle=h-(32px)%2Crounded-full%2Cborder%2Cborder-solid%2Cborder-(@D7C7ED)%2Cbg-(@F3EDFC)%2Ctext-(@59416F)&amp;leftStyle=h-full%2Cbg-transparent%2Crounded-full%2Cpx-3%2Cpy-0%2Ctext-(12px)%2Cleading-(16px)%2Cfont-medium&amp;icon=material-symbols:balance&amp;iconStyle=w-(15px)%2Ch-(15px)%2Cmr-(5px)%2C-translate-y-(0.75px)%2Ctext-(@7548A3)" alt="License: MIT" /></picture></a>
+  <a href="LICENSE"><picture><source media="(prefers-color-scheme: dark)" srcset="https://img.shields.io/badge/License-MIT-58446D?style=flat-square&amp;labelColor=2B223A" /><img height="24" src="https://img.shields.io/badge/License-MIT-7548A3?style=flat-square&amp;labelColor=59416F" alt="License: MIT" /></picture></a>
 </p>
 
 <!-- 可选：真实预览图，无则删整块 -->
