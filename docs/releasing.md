@@ -40,7 +40,7 @@
    python3 scripts/sync_plugin_metadata.py --set-version X.Y.Z --all
    ```
    （会自动更新 `plugin-catalog.json`、`.codex-plugin/plugin.json`、`.claude-plugin/plugin.json`、`.antigravity-plugin/plugin.json`、两端 marketplace、`package.json`、`cordis.patch.yml` 及 `dsh/` 生成物。）
-3. **更新 [CHANGELOG.md](../CHANGELOG.md)**：将 `Unreleased` 中的公开变更归入 `## [X.Y.Z] - YYYY-MM-DD`。
+3. **更新 [CHANGELOG.md](../CHANGELOG.md) 与 [CHANGELOG.zh-CN.md](../CHANGELOG.zh-CN.md)**：将 `Unreleased` 中的公开变更同步归入两份文件的 `## [X.Y.Z] - YYYY-MM-DD`。
 4. **运行全量 L1 校验与受影响端 L2 隔离安装**（细则见[本地开发与隔离测试规则](local-testing.md)）：
    ```bash
    python3 scripts/local_test.py l1 --strict-tools

@@ -19,7 +19,7 @@
 | 用户首次使用 | `README.md` 与正式翻译（双语默认 `README.zh-CN.md`） |
 | 日常任务、选项与排查 | 按需建 `docs/usage.md` |
 | 精确接口、CLI 或配置参考 | 按需建 `docs/reference/`（单主题用 `docs/reference.md`） |
-| 面向用户的版本变更与迁移 | 按需建 `CHANGELOG.md`（复杂迁移另建 `docs/migration/`） |
+| 面向用户的版本变更与迁移 | 按需建 `CHANGELOG.md`（双语公开项目并列 `CHANGELOG.zh-CN.md`；复杂迁移另建 `docs/migration/`） |
 | 当前任务与里程碑 | `TODO.md`（使用外部任务系统时不重复建） |
 | 未来里程碑、未承诺候选 | `docs/roadmap.md` 的后续里程碑与 Backlog |
 | 需长期引用的未完成方案或规格 | 按需单建 `docs/plans/` 或 `docs/specs/`（不默认成对创建） |

@@ -11,7 +11,7 @@
 | [架构与维护说明](tech/architecture.md) | 维护源到四端产物的构建链路、源码映射与静态检查命令。 |
 | [本地开发与测试规则](local-testing.md) | 分支开发纪律、L1/L2/L3 门禁与四端隔离试装方法。 |
 | [更新与发版流程](releasing.md) | Skill 版本号口径、重新起号说明与发版 checklist。 |
-| [变更记录](../CHANGELOG.md) | 面向用户的公开版本变更记录。 |
+| [变更记录](../CHANGELOG.md) / [中文变更记录](../CHANGELOG.zh-CN.md) | 面向用户的中英双语公开版本变更记录。 |
 
 ## 决策与历史归档
 
