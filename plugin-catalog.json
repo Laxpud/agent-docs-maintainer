@@ -17,7 +17,7 @@
     {
       "id": "agent-docs-maintainer",
       "directory": ".",
-      "version": "0.2.0",
+      "version": "0.2.1",
       "description": "Minimal project progress and plan/spec/discussion storage, with shared document rules and a zero-dependency audit script for explicit README, usage/reference, changelog, planning, architecture, guidance, and organization workflows.",
       "category": "Productivity",
       "keywords": [
