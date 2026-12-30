@@ -47,4 +47,4 @@
    # 若改动涉及 manifest / 技能增删 / 入口或新端适配，按需对受影响端补跑 L2：
    # python3 scripts/local_test.py l2 --target all
    ```
-5. **合并、打 Tag 并同步回 `dev`**：将 `dev` 合并至 `main`，推送 `main` 与 `git tag vX.Y.Z && git push origin vX.Y.Z`，按需创建 GitHub Release；最后切回 `dev` 同步 `main` 的发版提交（如 `git checkout dev && git merge --ff-only main` 或常规 merge），保持双分支基线对齐。
+5. **合并、打 Tag、发布 Release 并同步回 `dev`**：将 `dev` 合并至 `main`，推送 `main` 与 `git tag vX.Y.Z && git push origin vX.Y.Z`，并创建与 `main` 同提交的正式 GitHub Release（`Laxpud/my-awesome-vibekits` 据此自动拉取市场快照；需立即触发同步时见其[市场维护指南](https://github.com/Laxpud/my-awesome-vibekits/blob/main/docs/maintenance.md)）；最后切回 `dev` 同步 `main` 的发版提交（如 `git checkout dev && git merge --ff-only main` 或常规 merge），保持双分支基线对齐。
